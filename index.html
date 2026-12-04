@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>冰箱食譜小廚房</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=29">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#today" aria-label="冰箱食譜小廚房 首頁">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="3" width="24" height="34" rx="5" fill="#A9C0AE"/><path d="M8 15 H32" stroke="#F6F5F1" stroke-width="2"/><rect x="12" y="7" width="2.4" height="5" rx="1.2" fill="#F6F5F1"/><rect x="12" y="19" width="2.4" height="7" rx="1.2" fill="#F6F5F1"/><circle cx="25" cy="27" r="3.6" fill="#E9876B"/></svg>
+    <span>冰箱食譜<b>小廚房</b></span>
+  </a>
+  <nav class="tabs" aria-label="主要分頁">
+    <a href="#today" data-v="today"><img src="img/w/icon/today.webp" alt="">今天</a>
+    <a href="#fridge" data-v="fridge"><img src="img/w/icon/fridge.webp" alt="">我的冰箱</a>
+    <a href="#week" data-v="week"><img src="img/w/icon/week.webp" alt="">一週菜單</a>
+    <a href="#shop" data-v="shop"><img src="img/w/icon/shop.webp" alt="">購物清單</a>
+    <a href="#health" data-v="health"><svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.3-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.7-7 10-7 10z" fill="#FAE6DD" stroke="#5F6660" stroke-width="1.3" stroke-linejoin="round"/><path d="M6.5 12h3l1.5-3 2 6 1.5-3h3" fill="none" stroke="#E9876B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>健康</a>
+    <a href="#recipes" data-v="recipes"><img src="img/w/icon/recipes.webp" alt="">食譜</a>
+    <a href="#foods" data-v="foods"><img src="img/w/icon/foods.webp" alt="">食材圖鑑</a>
+  </nav>
+</header>
+
+<main id="app" aria-live="polite"><p class="loading">廚房開火中…</p></main>
+
+<footer class="foot">
+  <p>家庭菜單預設 4 人份、個人餐 1 人份，食譜頁可切換份量；價格是傳統市場的大約參考價。資料只存在這台裝置的瀏覽器裡。</p>
+</footer>
+
+<!-- 食譜詳細頁 -->
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-bg" data-close></div>
+  <article class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-title" id="sheet-body"></article>
+</div>
+
+<!-- 跟著做（影片模式） -->
+<div class="cook" id="cook" hidden role="dialog" aria-modal="true" aria-label="跟著做"></div>
+
+<!-- 換菜選單 -->
+<div class="sheet" id="picker" hidden>
+  <div class="sheet-bg" data-close></div>
+  <div class="sheet-card picker-card" role="dialog" aria-modal="true" aria-label="換一道菜" id="picker-body"></div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="data.js?v=29"></script>
+<script src="art.js?v=29"></script>
+<script src="music.js?v=29"></script>
+<script src="voice-index.js?v=29"></script>
+<script src="timepick.js?v=29"></script>
+<script src="app.js?v=29"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+.DS_Store
+# 原圖（ChatGPT png）不上傳，網站只用 img/w/*.webp
+img/**/*.png
+# 單句語音檔不上傳，網站只用 voice/pack/
+voice/*.mp3
+# 製作工具與說明
+_語音工具/
+*.md
+*.py
