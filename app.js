@@ -161,10 +161,10 @@ function shopping() {
 }
 function seasonings() {
   const set = new Map();
-  const skip = /^(水|冷開水|熱水|溫水|高湯或水)$/;
+  const skip = /^(水|冷開水|熱水|溫水|高湯或水|無)$/;
   const ids = new Set(); [S.plan, S.me.on && S.me.plan].filter(Boolean).forEach(p => p.days.forEach(d => slotsOf(d).forEach(([k]) => d[k] !== 'left' && R[d[k]] && ids.add(d[k]))));
   ids.forEach(id => R[id].sea.split('、').forEach(raw => {
-    let n = raw.replace(/（.*?）/g, '').replace(/[\s\d½¼¾].*$/, '').replace(/(少許|適量|隨意|一把)$/, '').trim();
+    let n = raw.replace(/（.*?）/g, '').replace(/^.*?[：:]/, '').replace(/[\s\d½¼¾].*$/, '').replace(/(少許|適量|隨意|一小把|一把|幾滴|一點)$/, '').trim();
     if (n === '太白粉水') n = '太白粉'; if (n === '油') n = '食用油';
     if (n && !skip.test(n)) { if (!set.has(n)) set.set(n, []); set.get(n).push(R[id].n); }
   }));
@@ -276,6 +276,9 @@ function slot(d, i, k, who = 'fam') {
 /* ========== 購物清單：要買／家裡有／已買 → 買完放進冰箱 ========== */
 const SEA_PRICE = {醬油: 65, 低鈉醬油: 90, 蠔油: 75, 素蠔油: 75, 鹽: 25, 糖: 35, 冰糖: 45, 黑糖: 45, 米酒: 45, 紹興酒: 80, 香油: 95, 麻油: 150, 黑麻油: 150, 醋: 45, 白醋: 40, 烏醋: 45, 太白粉: 30, 番茄醬: 55, 味醂: 95, 豆瓣醬: 65, 白胡椒: 55, 黑胡椒: 65, 芝麻醬: 95, 胡麻醬: 95, 咖哩塊: 85, 味噌: 120, 食用油: 160, 橄欖油: 260, 魚露: 90, 柴魚片: 80, 蜂蜜: 220, 白芝麻: 45, 油蔥酥: 70, 甜麵醬: 55, 花椒: 60, 五香粉: 45, 奶油: 120, 泡打粉: 55, 香草精: 90, 檸檬汁: 60};
 const seaPrice = n => SEA_PRICE[n] || 60;
+/* 調味料插圖（img/w/sea/）：同類共用一張，沒有對應的顯示字 */
+const SEA_IMG = {醬油: 'soy', 低鈉醬油: 'soy', 醬油膏: 'soy', 蠔油: 'oyster', 素蠔油: 'oyster', 鹽: 'salt', 糖: 'sugar', 冰糖: 'sugar', 黑糖: 'sugar', 米酒: 'ricewine', 紹興酒: 'ricewine', 香油: 'sesameoil', 麻油: 'sesameoil', 黑麻油: 'sesameoil', 醋: 'vinegar', 白醋: 'vinegar', 烏醋: 'blackvinegar', 太白粉: 'starch', 番茄醬: 'ketchup', 味醂: 'mirin', 豆瓣醬: 'doubanjiang', 白胡椒: 'pepper', 黑胡椒: 'pepper', 五香粉: 'pepper', 花椒: 'pepper', 芝麻醬: 'sesamepaste', 胡麻醬: 'sesamepaste', 味噌: 'miso', 食用油: 'oil', 橄欖油: 'oil'};
+const seaPic = (n, cls) => SEA_IMG[n] ? `<img class="${cls}" src="img/w/sea/${SEA_IMG[n]}.webp" alt="" loading="lazy">` : `<span class="${cls} sea-tx">${n.slice(0, 1)}</span>`;
 /* 市場動線：先蔬果攤、再肉攤海鮮、最後超市乾貨與調味料 */
 const STALL = [['蔬果攤', 'Produce', ['蔬菜', '水果', '辛香', '菇類']], ['肉攤', 'Butcher', ['肉類']], ['海鮮攤', 'Fishmonger', ['海鮮']], ['超市', 'Grocery', ['蛋豆奶', '主食', '烘焙點心', '乾貨養生']]];
 function shopItems() {
@@ -294,7 +297,7 @@ V.shop = () => {
   const sea = seasonings(), seaUnknown = sea.filter(([n]) => S.pantry[n] == null).length;
   const row = x => { const k = ckKey(x), done = S.checked[k];
     return `<div class="sl ${done ? 'done' : ''}"><label class="sl-ck"><input type="checkbox" data-ck="${k}" ${done ? 'checked' : ''} aria-label="已買 ${x.f.name}"><i></i></label>
-      ${x.sea ? '<span class="sl-pic sea">調</span>' : foodSVG(x.id)}<span class="sl-t"><b>${x.f.name}${x.extra ? '<em>補貨</em>' : ''}</b><small>${x.sea ? '調味料・' + x.recipes.slice(0, 2).join('、') : x.recipes.slice(0, 2).join('、') + (x.recipes.length > 2 ? ` 等 ${x.recipes.length} 道` : '')}</small></span>
+      ${x.sea ? seaPic(x.f.name, 'sl-pic sea') : foodSVG(x.id)}<span class="sl-t"><b>${x.f.name}${x.extra ? '<em>補貨</em>' : ''}</b><small>${x.sea ? '調味料・' + x.recipes.slice(0, 2).join('、') : x.recipes.slice(0, 2).join('、') + (x.recipes.length > 2 ? ` 等 ${x.recipes.length} 道` : '')}</small></span>
       <span class="sl-q">${x.sea ? '1 瓶' : fmtQ(x.buy, x.f.unit)}<small>$${x.cost}</small></span>
       ${run ? '' : x.sea ? `<button class="sl-x" data-seahave="${x.f.name}" title="家裡其實有">家裡有</button>` : x.extra ? `<button class="sl-x" data-noneed="${x.id}" title="家裡的夠用">夠用了</button>` : `<button class="sl-x" data-have="${x.id}" title="家裡已經有，不用買">家裡有</button>`}</div>`; };
   const byCat = list => CATS.map(c => { const l = list.filter(x => x.f.cat === c); return l.length ? `<div class="cat-h">${c}<i>${CAT_EN[c]}</i></div>${l.map(row).join('')}` : ''; }).join('') + (list.some(x => x.sea) ? `<div class="cat-h">調味料<i>Pantry</i></div>${list.filter(x => x.sea).map(row).join('')}` : '');
@@ -323,7 +326,7 @@ V.shop = () => {
     <div><div class="card pad trip"><h3><span class="chip veg">家裡已有</span>不用買</h3><p class="sub">冰箱裡有的食材。份量不夠就按「不夠，要買」，會加回第一次採買。</p>
       ${it.have.length ? it.have.map(x => `<div class="sl have">${foodSVG(x.id)}<span class="sl-t"><b>${x.f.name}</b><small>這週要用 ${fmtQ(x.q, x.f.unit)}</small></span><button class="sl-x" data-need="${x.id}">不夠，要買</button></div>`).join('') : '<p class="legend">冰箱裡沒有這週會用到的食材。</p>'}</div>
     <div class="card pad trip" style="margin-top:22px"><h3>調味料</h3><p class="sub">${seaUnknown ? `還有 ${seaUnknown} 樣沒確認。` : '都確認好了。'}點一下切換：家裡有／要買。要買的會加進第一次採買和總額。</p>
-      <div class="sea-grid">${sea.map(([n, rs]) => { const v = S.pantry[n]; return `<button class="sea ${v === true ? 'ok' : v === false ? 'buy' : ''}" data-sea="${n}" title="${rs.join('、')}"><b>${n}</b><small>${v === true ? '家裡有' : v === false ? `要買 $${seaPrice(n)}` : '還沒確認'}</small></button>`; }).join('')}</div>
+      <div class="sea-grid">${sea.map(([n, rs]) => { const v = S.pantry[n]; return `<button class="sea ${v === true ? 'ok' : v === false ? 'buy' : ''}" data-sea="${n}" title="${rs.join('、')}">${seaPic(n, 'sea-pic')}<b>${n}</b><small>${v === true ? '家裡有' : v === false ? `要買 $${seaPrice(n)}` : '還沒確認'}</small></button>`; }).join('')}</div>
       <div class="row" style="margin-top:12px"><button class="btn sm" data-seaall="1">全部都有</button><button class="btn sm" id="resetCk">清除勾選</button><button class="btn sm" id="copyList">複製清單文字</button></div></div></div>
   </div></section>`}`;
 };
@@ -344,6 +347,33 @@ function finishTrip(k) {
   got.forEach(x => { if (x.sea) S.pantry[x.f.name] = true; else { S.fridge[x.id] = TODAY; if (S.need) delete S.need[x.id]; } delete S.checked[ckKey(x)]; });
   S.sample = false; save(); render(true); toast(`已放進冰箱 ${got.filter(x => !x.sea).length} 樣${got.some(x => x.sea) ? `、調味料 ${got.filter(x => x.sea).length} 樣` : ''}`);
 }
+
+/* ========== 食譜與食材圖鑑 ========== */
+let rf = {t: 'all', q: '', quick: false, can: false, tag: '', st: ''};
+V.recipes = () => `<section class="band yellow"><div class="wrap"><img class="ttl-pic" src="img/w/cook-along.webp" alt=""><p class="eb">Recipes</p><h1>食譜 ${RECIPES.length} 道</h1><p class="lead">家常菜、減脂、三高友善、素食、養生、點心糕點、主食飯麵粥都有。每道都有份量、步驟、計時器和小撇步；點「跟著做」會一步一步唸給你聽。</p></div></section>
+  <section class="band"><div class="wrap"><div class="filters">
+    <input class="search" id="q" type="search" placeholder="搜尋菜名或食材，例如：雞蛋、豆腐" value="${rf.q}" aria-label="搜尋食譜">
+    ${[['all', '全部'], ['main', '主菜'], ['veg', '配菜'], ['soup', '湯品'], ['one', '主食飯麵粥'], ['sweet', '點心糕點']].map(([k, n]) => `<button class="fbtn ${rf.t === k ? 'on' : ''}" data-ft="${k}">${n}</button>`).join('')}
+    ${rf.t === 'one' ? `<span class="fsub">${Object.keys(STAPLE).map(k => `<button class="fbtn sub ${rf.st === k ? 'on' : ''}" data-fst="${k}">${k} <small>${STAPLE[k].length}</small></button>`).join('')}</span>` : ''}
+    <span class="fsep"></span>${Object.keys(TAG_NAME).map(g => `<button class="fbtn tagb tg-${g} ${rf.tag === g ? 'on' : ''}" data-tag="${g}">${TAG_NAME[g]} <small>${RECIPES.filter(r => r.g.includes(g)).length}</small></button>`).join('')}<span class="fsep"></span>
+    <button class="fbtn ${rf.quick ? 'on' : ''}" data-fq>15 分鐘內</button><button class="fbtn ${rf.can ? 'on' : ''}" data-fc>冰箱能做</button></div>
+    <div class="grid" id="rgrid">${recipeGrid()}</div></div></section>`;
+function recipeGrid() {
+  const q = rf.q.trim();
+  const l = RECIPES.filter(r => (rf.t === 'all' || r.t === rf.t) && (!rf.st || rf.t !== 'one' || STAPLE[rf.st].includes(r.id)) && (!rf.tag || r.g.includes(rf.tag)) && (!rf.quick || r.m <= 15) && (!rf.can || match(r).ok) &&
+    (!q || r.n.includes(q) || r.ing.some(([id]) => ING[id].name.includes(q))));
+  return l.length ? l.map(r => recipeCard(r)).join('') : '<p class="empty-st">找不到符合的食譜，換個關鍵字試試。</p>';
+}
+
+let ff = '全部';
+V.foods = () => `<section class="band yellow"><div class="wrap"><p class="eb">Ingredients</p><h1>食材圖鑑</h1><p class="lead">每樣食材怎麼挑、怎麼存、可以做哪些菜。點菜名直接看食譜。</p>
+  <div class="filters" style="margin:18px 0 0">${['全部', ...CATS].map(c => `<button class="fbtn ${ff === c ? 'on' : ''}" data-fc2="${c}">${c}</button>`).join('')}</div></div></section>
+  <section class="band"><div class="wrap foods">${ING_RAW.filter(x => ff === '全部' || x[2] === ff).map(x => { const f = ING[x[0]], uses = RECIPES.filter(r => r.ing.some(([i]) => i === f.id));
+    return `<div class="card fd">${foodSVG(f.id)}<div><h3>${f.name}<span class="chip">${f.cat}</span>${inFridge(f.id) ? '<span class="chip ok">冰箱有</span>' : ''}</h3>
+      <p class="legend">冷藏約 ${f.keep >= 30 ? '一個月以上（常溫亦可）' : f.keep + ' 天'}・常見買法 ${fmtQ(f.step, f.unit)}${f.price ? ` 約 $${f.price}` : ''}</p><p>${f.tip}</p>
+      <div class="uses">${uses.map(r => `<button data-r="${r.id}">${r.n}</button>`).join('')}</div></div></div>`; }).join('')}</div></section>`;
+
+
 
 /* ========== 食譜詳細頁 ========== */
 let SP = 4;
@@ -738,7 +768,7 @@ V.health = function () {
       <div class="row" style="margin-top:14px"><button class="btn sm" data-hadd="1">＋ 新增家人</button></div></div>
     <div class="hsec"><h2>全家六大類份數</h2><p class="legend">同一鍋菜，每個人夾的份量不一樣就好。</p>${guideTable(cs, H.members.map(x => x.name))}</div>
     <div class="hsec"><h2>全家體重目標</h2><div class="fam-w">${H.members.map(x => { const t = wTrend(x); return `<button class="card pad fw" data-hsel="${x.id}"><span class="hav ${x.sex}">${esc(x.name).slice(0, 1)}</span><b>${esc(x.name)}</b><span class="num">${x.age < 18 ? `${t.cur} kg<small style="display:inline;margin-left:6px">成長中</small>` : `${t.cur} → ${x.gw} kg`}</span><div class="w-track"><i style="width:${t.log.length ? Math.round((t.done || 0) * 100) : 0}%"></i></div><small>${t.log.length ? `${t.log.length} 筆紀錄${t.eta ? '・' + t.eta : ''}` : '還沒有紀錄'}</small></button>`; }).join('')}</div></div>`;
-  return `<section class="band yellow"><div class="wrap"><div class="sec-h"><div><img class="ttl-pic" src="img/w/dish/salmon-bowl.webp" alt=""><p class="eb">Health Plan</p><h1>健康計畫</h1>
+  return `<section class="band yellow"><div class="wrap"><div class="sec-h"><div><img class="ttl-pic" src="img/w/health.webp" alt=""><p class="eb">Health Plan</p><h1>健康計畫</h1>
       <p class="lead">輸入身高體重、活動量和健康狀況，算出每個人每天該吃多少熱量和營養，再對照這週菜單決定份量；體重記下來，看離目標還有多遠。</p></div></div>
     ${H.demo ? `<div class="hdemo"><span>目前是示範數值，請點每位成員改成真實資料。</span><button class="btn sm" data-hdemo="1">知道了</button></div>` : ''}
     <div class="hms">${chips}<button class="hm add" data-hadd="1"><span class="hav">＋</span><span><b>新增</b><small>家人</small></span></button></div>
