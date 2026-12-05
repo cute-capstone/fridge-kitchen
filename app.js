@@ -290,16 +290,13 @@ V.fridge = () => {
   const ok = res.filter(([, m]) => m.ok), near = res.filter(([, m]) => !m.ok && m.coreMiss.length <= 2 && m.have.length);
   return `<section class="band sky"><div class="wrap fr-layout">
     <div>${(() => { const fI = ids.filter(i => whereOf(i) === 'f'), pI = ids.filter(i => whereOf(i) === 'p');
-      const warn = l => l.filter(i => daysLeft(i) <= 2).length, wf = warn(fI), wp = warn(pI);
-      const ICO_F = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="9" y="4" width="22" height="32" rx="5" fill="currentColor" opacity=".16"/><rect x="9" y="4" width="22" height="32" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9 15h22M26 8.5v3.5M26 19v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
-      const ICO_P = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="6" width="28" height="28" rx="4" fill="currentColor" opacity=".16"/><rect x="6" y="6" width="28" height="28" rx="4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M6 20h28M20 6v28" stroke="currentColor" stroke-width="2.2"/><circle cx="16.5" cy="13" r="1.4" fill="currentColor"/><circle cx="23.5" cy="13" r="1.4" fill="currentColor"/><path d="M10 34v3M30 34v3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
-      const btn = (k, ico, name, en, sub, n, w) => `<button class="zs-b ${k} ${fz === k ? 'on' : ''}" data-fz="${k}" role="tab" aria-selected="${fz === k}"><span class="zs-ic">${ico}</span><span class="zs-tx"><small class="zs-en">${en}</small><b>${name}</b><small>${sub}・<em>${n}</em> 樣</small></span>${w ? `<span class="zs-w">${w} 樣快到期</span>` : ''}</button>`;
-      return `<div class="zone-sw ${fz}" role="tablist" aria-label="看冰箱或儲物櫃"><span class="zs-thumb" aria-hidden="true"></span>${btn('f', ICO_F, '冰箱', 'Fridge', '冷藏', fI.length, wf)}${btn('p', ICO_P, '儲物櫃', 'Cupboard', '常溫', pI.length, wp)}</div>`
-        + (fz === 'p' ? cupboardHTML(pI) : fI.length ? fridgeSVG(fI) : '<img class="hero-art" src="img/w/empty-fridge.webp" alt="冰箱空空的">'); })()}<div class="row" style="justify-content:center;margin-top:10px">
+      const art = fz === 'p' ? cupboardHTML(pI) : fI.length ? fridgeSVG(fI) : '<img class="hero-art" src="img/w/empty-fridge.webp" alt="冰箱空空的">';
+      const tab = (k, name, en, n) => `<button class="zs-b ${fz === k ? 'on' : ''}" data-fz="${k}" role="tab" aria-selected="${fz === k}"><i>${en}</i><b>${name}</b><span>${n}</span></button>`;
+      return art + `<div class="zone-sw ${fz}" role="tablist" aria-label="看冰箱或儲物櫃">${tab('f', '冰箱', 'Fridge', fI.length)}<span class="zs-sep" aria-hidden="true"></span>${tab('p', '儲物櫃', 'Cupboard', pI.length)}</div>`; })()}<div class="row" style="justify-content:center;margin-top:10px">
       <button class="btn sm" id="clearF">清空冰箱</button><button class="btn sm" id="sampleF">放回範例食材</button></div>
       ${S.sample ? '<p class="legend" style="text-align:center">目前是範例冰箱，清空後換成你家的食材。</p>' : ''}
       ${fridgeList(ids)}</div>
-    <div><p class="eb">My Fridge</p><h1>我的冰箱</h1><p class="lead">先點上面的分類，再點食材放進來或拿出來；放入日期記為今天，會依保存天數提醒先吃哪個。冷藏的自動進冰箱、米麵乾貨進儲物櫃，左上角切換「冰箱／儲物櫃」查看，清單裡可以改放哪裡。</p>
+    <div><p class="eb">My Fridge</p><h1>我的冰箱</h1><p class="lead">先點上面的分類，再點食材放進來或拿出來；放入日期記為今天，會依保存天數提醒先吃哪個。冷藏的自動進冰箱、米麵乾貨進儲物櫃，冰箱插圖下方切換「冰箱／儲物櫃」查看，清單裡可以改放哪裡。</p>
       ${addBar('fridge')}
       ${frCats(ids)}
       <div class="fr-picks">${CATS.map(c => `<div class="pg" data-cat="${c}" ${fc === '全部' || fc === c || (fc === '家裡有' && ids.some(i => ING[i].cat === c)) ? '' : 'hidden'}><div class="cat-h">${c}<i>${CAT_EN[c]}</i></div><div class="picks">${ING_RAW.filter(x => x[2] === c).map(x => { const id = x[0], on = inFridge(id); const left = on ? daysLeft(id) : 0; return `<button class="pk ${on ? 'on' : ''} ${ING[id].custom ? 'cu' : ''}" data-f="${id}" data-nm="${ING[id].name}" aria-pressed="${on}" ${fc === '家裡有' && !on ? 'hidden' : ''}>${foodSVG(id)}<span>${ING[id].name}</span>${on && left <= 2 ? `<span class="exp">${left <= 0 ? '快吃掉' : `剩 ${left} 天`}</span>` : ''}</button>`; }).join('')}</div></div>`).join('')}</div>
@@ -941,7 +938,7 @@ document.addEventListener('click', e => {
   if ('fc' in d && t.classList.contains('fbtn')) { rf.can = !rf.can; render(true); return; }
   if (d.fc2) { ff = d.fc2; render(true); return; }
   if (d.fcat) { fc = d.fcat; render(true); return; }
-  if (d.fz) { if (fz === d.fz) return; fz = d.fz; const sw = $('.zone-sw'); sw.classList.remove('f', 'p'); sw.classList.add(fz); sw.querySelectorAll('.zs-b').forEach(b => { b.classList.toggle('on', b.dataset.fz === fz); b.setAttribute('aria-selected', b.dataset.fz === fz); }); setTimeout(() => render(true), 300); return; }
+  if (d.fz) { if (fz === d.fz) return; fz = d.fz; const sw = $('.zone-sw'); sw.classList.remove('f', 'p'); sw.classList.add(fz); sw.querySelectorAll('.zs-b').forEach(b => { b.classList.toggle('on', b.dataset.fz === fz); b.setAttribute('aria-selected', b.dataset.fz === fz); }); setTimeout(() => render(true), 220); return; }
   if (d.mv) { const w = whereOf(d.mv) === 'f' ? 'p' : 'f'; S.where[d.mv] = w; save(); toast(`${ING[d.mv].name}：改放${w === 'f' ? '冰箱' : '儲物櫃'}，切到上面「${w === 'f' ? '冰箱' : '儲物櫃'}」可看到`); render(true); return; }
   if (d.copy) { copyText(document.getElementById(d.copy).textContent, t); return; }
   switch (t.id) {
