@@ -466,7 +466,7 @@ function openRecipe(id, ppl) {
     <div class="seas"><b>調味料</b>（${SP} 人份）<br>${scaleText(r.sea, sc)}</div>
     <p class="eb" style="margin-top:26px">Add to Menu</p><h3>加到菜單</h3><div class="addday">${PL(S.tab === 'me' ? 'me' : 'fam').days.map((d, i) => { const L = dayLabel(i); return `<button class="btn sm" data-add="${i}">${L.m}/${L.n} ${L.w}</button>`; }).join('')}</div>
     <p class="legend">${r.t === 'one' ? '會放在那天的午餐' : r.t === 'sweet' ? '會放在那天的點心' : `會換掉那天晚餐的${TYPE_NAME[r.t]}`}（${S.tab === 'me' ? '我的個人餐' : '家庭菜單'}）</p></div>
-    <div><p class="eb">Method</p><h3>做法</h3><ol class="slist">${r.steps.map(s => { const [t, sec] = s.split('|'); return `<li>${scaleText(t, sc)}${sec ? `<button class="tbtn" data-timer="${sec}" data-tn="${r.n}">⏱ ${fmtT(+sec)}</button>` : ''}</li>`; }).join('')}</ol>
+    <div><p class="eb">Method</p><h3>做法</h3><ol class="slist">${r.steps.map((s, si) => { const [t, sec] = s.split('|'); return `<li><span class="sn" aria-hidden="true">${si + 1}</span><div>${scaleText(t, sc)}${sec ? `<button class="tbtn" data-timer="${sec}" data-tn="${r.n}">⏱ ${fmtT(+sec)}</button>` : ''}</div></li>`; }).join('')}</ol>
     <div class="tip"><b>小撇步</b>　${r.tip}</div>${(() => { const ct = careTips(r); return ct.length ? `<details class="care" ${r.g.includes('care') || SP === 1 ? 'open' : ''}><summary>三高／減脂版怎麼改</summary><ul>${ct.map(x => `<li>${x}</li>`).join('')}</ul><p class="legend">一般原則，實際份量請依醫師、營養師建議。</p></details>` : ''; })()}${m.miss.length ? `<p class="legend" style="margin-top:12px">還缺：${m.miss.map(i => ING[i].name).join('、')}</p>` : ''}</div></div>`;
   $('#sheet-body').dataset.id = id;
   $('#sheet').hidden = false; $('#sheet-body').scrollTop = 0; $('#sheet-body .x').focus();

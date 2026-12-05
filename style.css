@@ -878,3 +878,9 @@ svg.art.cust{overflow:visible}
 
 /* 小工具頁尾串聯（tools-foot.js） */
 .tf{--tf-paper:var(--card)}
+
+/* 做法編號：和文字同一條基線（原本 ::before 絕對定位會偏高） */
+.slist li{display:grid;grid-template-columns:42px 1fr;align-items:baseline;padding:2px 0 18px}
+.slist li::before{content:none}
+.slist .sn{font:500 24px/1 "Cormorant Garamond",serif;color:var(--sage-d);font-variant-numeric:lining-nums}
+.slist .tbtn{vertical-align:baseline}
