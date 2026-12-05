@@ -249,7 +249,7 @@ const COOKED_NOTE = '以上天數是買回來、還沒煮的食材；煮熟的�
 
 /* 放哪裡：預設冷藏的進冰箱、乾貨與根莖類進儲物櫃；可以自己改（例如米放冰箱） */
 const whereOf = id => S.where[id] || (storeOf(id).k === 'cold' ? 'f' : 'p');
-let fz = 'f';
+let fz = 'f', popId = '';
 const ZN = {f: '冰箱', z: '冷凍庫', p: '儲物櫃'}, ZN2 = {f: '冰箱', z: '冷凍', p: '櫃子'};
 /* 儲物櫃插圖：畫在 art.js 的 cupboardSVG */
 const cupboardHTML = ids => cupboardGptSVG(ids);
@@ -926,7 +926,8 @@ document.addEventListener('click', e => {
   if (CK && d.got) { CK.got[d.got] = !CK.got[d.got]; t.classList.toggle('got'); t.setAttribute('aria-pressed', !!CK.got[d.got]); chime('tick'); if (CK.r.ing.every(([x]) => CK.got[x])) { toast('食材都備好了，開始做吧！'); clearTimeout(CK.h); stopVoice(); CK.auto = true; showStep(1); } return; }
   if (CK && d.trk) { MUSIC.track = d.trk; MUSIC.on = true; saveMusic(); ckMusic(); const a = CK.auto; CK.auto = false; CK.panel = true; ckRerender(); CK.auto = a; return; }
   if (d.timer) { startTimer(+d.timer, d.tn); return; }
-  if (d.f) { if (inFridge(d.f)) { delete S.fridge[d.f]; if (S.where[d.f] === 'z') delete S.where[d.f]; } else { S.fridge[d.f] = TODAY; if (location.hash === '#fridge' && fz === 'z') S.where[d.f] = 'z'; if (location.hash === '#fridge') toast(`${ING[d.f].name}：放進${ZN[whereOf(d.f)]}${whereOf(d.f) !== fz ? '（在另一個頁籤）' : ''}`); } S.sample = false; save(); render(true); return; }
+  if (d.f) { if (inFridge(d.f)) { delete S.fridge[d.f]; if (S.where[d.f] === 'z') delete S.where[d.f]; } else { S.fridge[d.f] = TODAY; if (location.hash === '#fridge' && fz === 'z') S.where[d.f] = 'z'; if (location.hash === '#fridge') { toast(`${ING[d.f].name}：放進${ZN[whereOf(d.f)]}`); fz = whereOf(d.f); popId = d.f; } } S.sample = false; save(); render(true);
+    if (popId) { const el = document.querySelector(`.fr-layout [data-id="${popId}"]`); if (el) el.classList.add('pop'); popId = ''; } return; }
   if (d.sw) { const [w, i, k] = d.sw.split('-'); openPicker(w, +i, k); return; }
   if ('pick' in d) { const [w, i, k] = $('#picker-body').dataset.slot.split('-'); PL(w).days[+i][k] = d.pick || null; save(); $('#picker').hidden = true; render(true); toast('已換好'); return; }
   if (d.add) { const id = $('#sheet-body').dataset.id, r = R[id], k = {one: 'l', main: 'm', veg: 'v', soup: 's', sweet: 'x'}[r.t]; PL(S.tab === 'me' ? 'me' : 'fam').days[+d.add][k] = id; save(); const L = dayLabel(+d.add); toast(`${r.n} 已排進 ${L.m}/${L.n}（${L.w}）`); render(true); return; }

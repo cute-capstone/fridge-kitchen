@@ -884,3 +884,12 @@ svg.art.cust{overflow:visible}
 .slist li::before{content:none}
 .slist .sn{font:500 24px/1 "Cormorant Garamond",serif;color:var(--sage-d);font-variant-numeric:lining-nums}
 .slist .tbtn{vertical-align:baseline}
+/* 冰箱頁：桌機左欄固定，放食材時看得到冰箱；剛放進去的食材彈一下 */
+@media(min-width:861px){
+  .fr-layout>div:first-child{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:0 6px 12px}
+}
+@keyframes frPop{0%{transform:translateY(-38px) scale(.6);opacity:0}60%{transform:translateY(4px) scale(1.08);opacity:1}100%{transform:none}}
+@keyframes frFade{from{opacity:0}to{opacity:1}}
+image.fr-item.pop{transform-box:fill-box;transform-origin:50% 100%;animation:frPop .65s cubic-bezier(.3,1.2,.5,1)}
+g.fr-item.pop{animation:frFade .6s ease}
+@media(prefers-reduced-motion:reduce){.fr-item.pop{animation:none}}

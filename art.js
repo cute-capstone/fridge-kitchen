@@ -136,10 +136,10 @@ function dishSVG(r, cls = '') {
 /* 架上一樣食材：有插圖用插圖，自訂的畫虛線標籤，其他用程式角色；底下加接觸陰影 */
 function shelfItem(id, x, y, s) {
   const f = ING[id], sh = `<ellipse cx="${x + s / 2}" cy="${y + s - 2}" rx="${s * .36}" ry="${s * .07}" fill="#24302B" opacity=".16"/>`;
-  if (f.custom) return sh + `<g class="fr-item" transform="translate(${x} ${y}) scale(${s / 100})"><title>${f.name}（自訂）</title><rect x="14" y="22" width="72" height="66" rx="14" fill="${f.c1}" opacity=".35"/><rect x="14" y="22" width="72" height="66" rx="14" fill="none" stroke="#5F6660" stroke-width="2.4" stroke-dasharray="5 5"/><text x="50" y="66" text-anchor="middle" font-size="30" font-weight="700" fill="#3B4743">${f.name.slice(0, 1)}</text></g>`;
+  if (f.custom) return sh + `<g class="fr-item" data-id="${id}" transform="translate(${x} ${y}) scale(${s / 100})"><title>${f.name}（自訂）</title><rect x="14" y="22" width="72" height="66" rx="14" fill="${f.c1}" opacity=".35"/><rect x="14" y="22" width="72" height="66" rx="14" fill="none" stroke="#5F6660" stroke-width="2.4" stroke-dasharray="5 5"/><text x="50" y="66" text-anchor="middle" font-size="30" font-weight="700" fill="#3B4743">${f.name.slice(0, 1)}</text></g>`;
   return sh + (FOOD_IMG.includes(id)
-    ? `<image class="fr-item" href="img/w/food/${id}.webp" x="${x}" y="${y}" width="${s}" height="${s}"><title>${f.name}</title></image>`
-    : `<g class="fr-item" transform="translate(${x} ${y}) scale(${s / 100})"><title>${f.name}</title>${(SHAPES[f.shape] || SHAPES.round)(f.c1, f.c2)}</g>`);
+    ? `<image class="fr-item" data-id="${id}" href="img/w/food/${id}.webp" x="${x}" y="${y}" width="${s}" height="${s}"><title>${f.name}</title></image>`
+    : `<g class="fr-item" data-id="${id}" transform="translate(${x} ${y}) scale(${s / 100})"><title>${f.name}</title>${(SHAPES[f.shape] || SHAPES.round)(f.c1, f.c2)}</g>`);
 }
 const CAT_ORDER = ['蔬菜', '水果', '辛香', '菇類', '蛋豆奶', '肉類', '海鮮', '烘焙點心', '乾貨養生', '主食'];
 const sortCat = ids => ids.slice().sort((a, b) => CAT_ORDER.indexOf(ING[a].cat) - CAT_ORDER.indexOf(ING[b].cat));
