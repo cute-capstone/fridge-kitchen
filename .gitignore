@@ -7,3 +7,6 @@ voice/*.mp3
 _語音工具/
 *.md
 *.py
+!img/favicon-32.png
+!img/favicon-512.png
+!img/apple-touch-icon.png

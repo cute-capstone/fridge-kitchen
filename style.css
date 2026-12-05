@@ -875,3 +875,6 @@ svg.art.cust{overflow:visible}
 .fl-st.ice{background:#E3EEF3;color:#3F6E84}
 .fl-zone.z .fl-h h3 b{color:#4F7F95}
 .zs-b[data-fz=z].on{color:#3F6E84}
+
+/* 小工具頁尾串聯（tools-foot.js） */
+.tf{--tf-paper:var(--card)}
