@@ -53,7 +53,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 /* ===== 自訂食材：清單裡沒有的，自己新增（存在 S.custom，沒有插圖就畫「手寫標籤」） ===== */
 const CAT_COLOR = {蔬菜: '#9DBF8E', 辛香: '#C9B27A', 菇類: '#C7A98C', 肉類: '#E3A08C', 海鮮: '#8FB3C2', 蛋豆奶: '#E8D29A', 水果: '#EFA48B', 烘焙點心: '#D9B98F', 乾貨養生: '#B79A86', 主食: '#D6C6A6'};
 const CAT_KEEP = {蔬菜: 7, 辛香: 14, 菇類: 5, 肉類: 3, 海鮮: 2, 蛋豆奶: 10, 水果: 7, 烘焙點心: 14, 乾貨養生: 90, 主食: 30};
-S.custom = S.custom || {}; S.buy = S.buy || {};
+S.custom = S.custom || {}; S.buy = S.buy || {}; S.where = S.where || {};
 function regCustom(id) {
   const c = S.custom[id]; if (!c) return;
   ING[id] = {id, name: c.name, cat: c.cat, keep: c.keep, step: 1, unit: c.unit || '份', price: c.price || 0, shape: 'custom', c1: CAT_COLOR[c.cat] || '#C9C2B2', c2: '', tip: '', en: '', custom: true};
@@ -236,36 +236,52 @@ V.today = () => {
     <div class="grid">${can.length ? can.map(r => recipeCard(r)).join('') : '<p class="empty-st">冰箱食材不夠湊成一道菜，看看「我的冰箱」差哪幾樣。</p>'}</div></div></section>`;
 };
 
-/* 冰箱裡有什麼：依到期排序，可以標「要買」或「吃完了」 */
+/* 保存說法（冰箱清單與食材圖鑑共用）：天數都是「買回來、還沒煮」的狀態 */
+const DRY = ['rice','brownrice','ricenoodle','glassnoodle','pasta','flour','gelatin','biscuit','oats','redbean','goji','reddate','whitefungus'];
+const ROOM = ['potato','onion','pumpkin','garlic','sweetpotato','taro'];
+const fmtDays = d => d >= 60 ? `約 ${Math.round(d / 30)} 個月` : `約 ${d} 天`;
+function storeOf(id) { const f = ING[id], k = DRY.includes(id) || (f.custom && f.keep >= 90) ? 'dry' : ROOM.includes(id) ? 'room' : 'cold';
+  return {k, place: {dry: '常溫乾貨', room: '常溫陰涼處', cold: '冷藏'}[k], how: {dry: '密封放儲物櫃（陰涼乾燥處）；天熱或家裡習慣也可以放冰箱，比較不會受潮生蟲', room: '通風陰涼處，不用進冰箱；切開後要冷藏', cold: '放冰箱冷藏'}[k]}; }
+const COOKED_NOTE = '以上天數是買回來、還沒煮的食材；煮熟的菜放涼後冷藏，2～3 天內吃完。';
+
+/* 放哪裡：預設冷藏的進冰箱、乾貨與根莖類進儲物櫃；可以自己改（例如米放冰箱） */
+const whereOf = id => S.where[id] || (storeOf(id).k === 'cold' ? 'f' : 'p');
+/* 家裡有什麼：分「冰箱」和「儲物櫃」兩區，依到期排序 */
 function fridgeList(ids) {
   if (!ids.length) return '';
-  const l = ids.map(id => ({id, left: daysLeft(id), ago: diff(S.fridge[id], TODAY)})).sort((a, b) => a.left - b.left);
   const md = d => { const x = parse(d); return `${x.getMonth() + 1}/${x.getDate()}`; };
-  return `<div class="card fl-card"><div class="fl-h"><div><p class="eb">Inside Now</p><h3>冰箱裡有 <b class="num">${ids.length}</b> 樣</h3></div><span class="legend">快到期的排前面</span></div>
-    <ul class="fl">${l.map(({id, left, ago}) => { const f = ING[id], st = left <= 0 ? ['bad', '快吃掉'] : left <= 2 ? ['warn', `剩 ${left} 天`] : ['ok', `還可放 ${left} 天`];
-      return `<li>${foodSVG(id)}<span class="fl-t"><b>${f.name}${f.custom ? '<em>自訂</em>' : ''}</b><small>${md(S.fridge[id])} 放入・${ago <= 0 ? '今天' : ago + ' 天前'}</small></span><span class="fl-st ${st[0]}">${st[1]}</span>
-        <span class="fl-act"><button class="sl-x ${S.buy[id] ? 'on' : ''}" data-buy="${id}">${S.buy[id] ? '✓ 在清單' : '＋ 要買'}</button><button class="sl-x" data-f="${id}">吃完了</button></span></li>`; }).join('')}</ul>
-    <p class="legend fl-foot">「要買」會加進購物清單；「吃完了」會從冰箱拿出來。</p></div>`;
+  const zone = (w, eb, title, hint) => { const l = ids.filter(id => whereOf(id) === w).map(id => ({id, left: daysLeft(id), ago: diff(S.fridge[id], TODAY)})).sort((a, b) => a.left - b.left);
+    return `<div class="fl-zone ${w}"><div class="fl-h"><div><p class="eb">${eb}</p><h3>${title} <b class="num">${l.length}</b> 樣</h3></div><span class="legend">${hint}</span></div>
+    ${l.length ? `<ul class="fl">${l.map(({id, left, ago}) => { const f = ING[id], st = left <= 0 ? ['bad', '快吃掉'] : left <= 2 ? ['warn', `剩 ${left} 天`] : [w === 'f' ? 'ok' : 'dry', `還可放 ${fmtDays(left)}`];
+      return `<li>${foodSVG(id)}<span class="fl-t"><b>${f.name}${f.custom ? '<em>自訂</em>' : ''}</b><small>${md(S.fridge[id])} 放入・${ago <= 0 ? '今天' : ago + ' 天前'}・${storeOf(id).place}</small></span><span class="fl-st ${st[0]}">${st[1]}</span>
+        <span class="fl-act"><button class="sl-x" data-mv="${id}" title="改放${w === 'f' ? '儲物櫃' : '冰箱'}">${w === 'f' ? '→ 移到櫃子' : '→ 移到冰箱'}</button><button class="sl-x ${S.buy[id] ? 'on' : ''}" data-buy="${id}">${S.buy[id] ? '✓ 在清單' : '＋ 要買'}</button><button class="sl-x" data-f="${id}">吃完了</button></span></li>`; }).join('')}</ul>` : `<p class="legend fl-empty">${w === 'f' ? '冰箱裡沒有東西。' : '儲物櫃沒有登記東西；米、麵、乾貨可以放這裡。'}</p>`}</div>`; };
+  return `<div class="card fl-card">${zone('f', 'In the Fridge', '冰箱裡', '冷藏・快到期的排前面')}${zone('p', 'In the Cupboard', '儲物櫃', '常溫・米麵乾貨與根莖類')}
+    <p class="legend fl-foot">放錯地方按「移到櫃子／移到冰箱」，例如家裡米放冰箱就移過去，以後都記得。「要買」加進購物清單；「吃完了」從家裡拿掉。<br>${COOKED_NOTE}</p></div>`;
 }
 /* 搜尋＋新增列：找得到就點，找不到就新增自訂食材 */
 function addBar(where) {
   return `<form class="addbar" data-addbar="${where}" autocomplete="off"><div class="ab-row"><input name="nm" type="search" placeholder="${where === 'shop' ? '自己加一樣要買的，例如：牛奶、鴨血' : '找食材或打字新增，例如：櫛瓜、鴨血'}" aria-label="食材名稱" list="ingList">
       <select name="cat" aria-label="分類">${CATS.map(c => `<option>${c}</option>`).join('')}</select>
       <button class="btn red sm">${where === 'shop' ? '加入清單' : '放進冰箱'}</button></div>
-    <p class="ab-hint legend"></p></form><datalist id="ingList">${Object.values(ING).filter(f => !PANTRY.includes(f.id)).map(f => `<option value="${f.name}">`).join('')}</datalist>`;
+    <p class="ab-hint legend"></p></form><datalist id="ingList">${Object.values(ING).map(f => `<option value="${f.name}">`).join('')}</datalist>`;
 }
+let fc = '全部';
+/* 冰箱分類頁籤：點分類只看那一類，數字＝冰箱裡有幾樣 */
+function frCats(ids) { const n = c => ids.filter(i => ING[i].cat === c).length;
+  return `<div class="fcat" role="tablist" aria-label="食材分類">${[['全部', ids.length], ['家裡有', ids.length], ...CATS.map(c => [c, n(c)])].map(([c, k]) => `<button class="fbtn ${fc === c ? 'on' : ''}" data-fcat="${c}" role="tab" aria-selected="${fc === c}">${c}${k ? `<b>${k}</b>` : ''}</button>`).join('')}</div>`; }
 V.fridge = () => {
   const ids = Object.keys(S.fridge).filter(i => ING[i]);
   const res = RECIPES.map(r => [r, match(r)]).sort((a, b) => a[1].coreMiss.length - b[1].coreMiss.length || b[1].pct - a[1].pct);
   const ok = res.filter(([, m]) => m.ok), near = res.filter(([, m]) => !m.ok && m.coreMiss.length <= 2 && m.have.length);
   return `<section class="band sky"><div class="wrap fr-layout">
-    <div>${ids.length ? fridgeSVG(ids) : '<img class="hero-art" src="img/w/empty-fridge.webp" alt="冰箱空空的">'}<div class="row" style="justify-content:center;margin-top:10px">
+    <div>${ids.some(i => whereOf(i) === 'f') ? fridgeSVG(ids.filter(i => whereOf(i) === 'f')) : '<img class="hero-art" src="img/w/empty-fridge.webp" alt="冰箱空空的">'}<div class="row" style="justify-content:center;margin-top:10px">
       <button class="btn sm" id="clearF">清空冰箱</button><button class="btn sm" id="sampleF">放回範例食材</button></div>
       ${S.sample ? '<p class="legend" style="text-align:center">目前是範例冰箱，清空後換成你家的食材。</p>' : ''}
       ${fridgeList(ids)}</div>
-    <div><p class="eb">My Fridge</p><h1>我的冰箱</h1><p class="lead">點食材放進冰箱或拿出來，放入日期記為今天，會依保存天數提醒你先吃哪個。清單裡沒有的，直接打字新增。</p>
+    <div><p class="eb">My Fridge</p><h1>我的冰箱</h1><p class="lead">先點上面的分類，再點食材放進來或拿出來；放入日期記為今天，會依保存天數提醒先吃哪個。冷藏的自動進冰箱、米麵乾貨進儲物櫃，左邊清單可以改放哪裡。</p>
       ${addBar('fridge')}
-      <div class="fr-picks">${CATS.map(c => `<div class="cat-h">${c}<i>${CAT_EN[c]}</i></div><div class="picks">${ING_RAW.filter(x => x[2] === c && !PANTRY.includes(x[0])).map(x => { const id = x[0], on = inFridge(id); const left = on ? daysLeft(id) : 0; return `<button class="pk ${on ? 'on' : ''} ${ING[id].custom ? 'cu' : ''}" data-f="${id}" data-nm="${ING[id].name}" aria-pressed="${on}">${foodSVG(id)}<span>${ING[id].name}</span>${on && left <= 2 ? `<span class="exp">${left <= 0 ? '快吃掉' : `剩 ${left} 天`}</span>` : ''}</button>`; }).join('')}</div>`).join('')}</div>
+      ${frCats(ids)}
+      <div class="fr-picks">${CATS.map(c => `<div class="pg" data-cat="${c}" ${fc === '全部' || fc === c || (fc === '家裡有' && ids.some(i => ING[i].cat === c)) ? '' : 'hidden'}><div class="cat-h">${c}<i>${CAT_EN[c]}</i></div><div class="picks">${ING_RAW.filter(x => x[2] === c).map(x => { const id = x[0], on = inFridge(id); const left = on ? daysLeft(id) : 0; return `<button class="pk ${on ? 'on' : ''} ${ING[id].custom ? 'cu' : ''}" data-f="${id}" data-nm="${ING[id].name}" aria-pressed="${on}" ${fc === '家裡有' && !on ? 'hidden' : ''}>${foodSVG(id)}<span>${ING[id].name}</span>${on && left <= 2 ? `<span class="exp">${left <= 0 ? '快吃掉' : `剩 ${left} 天`}</span>` : ''}</button>`; }).join('')}</div></div>`).join('')}</div>
     </div></div></section>
   <section class="band"><div class="wrap"><div class="sec-h"><div><p class="eb">Ready to Cook</p><h2>現在就能做 <span class="num" style="color:var(--leaf)">${ok.length}</span> 道</h2></div></div>
     <div class="grid">${ok.length ? ok.map(([r]) => recipeCard(r)).join('') : '<p class="empty-st">還湊不出一道完整的菜，看看下面差一點就能做的。</p>'}</div></div></section>
@@ -314,7 +330,7 @@ function slot(d, i, k, who = 'fam') {
 const SEA_PRICE = {醬油: 65, 低鈉醬油: 90, 蠔油: 75, 素蠔油: 75, 鹽: 25, 糖: 35, 冰糖: 45, 黑糖: 45, 米酒: 45, 紹興酒: 80, 香油: 95, 麻油: 150, 黑麻油: 150, 醋: 45, 白醋: 40, 烏醋: 45, 太白粉: 30, 番茄醬: 55, 味醂: 95, 豆瓣醬: 65, 白胡椒: 55, 黑胡椒: 65, 芝麻醬: 95, 胡麻醬: 95, 咖哩塊: 85, 味噌: 120, 食用油: 160, 橄欖油: 260, 魚露: 90, 柴魚片: 80, 蜂蜜: 220, 白芝麻: 45, 油蔥酥: 70, 甜麵醬: 55, 花椒: 60, 五香粉: 45, 奶油: 120, 泡打粉: 55, 香草精: 90, 檸檬汁: 60};
 const seaPrice = n => SEA_PRICE[n] || 60;
 /* 調味料插圖（img/w/sea/）：同類共用一張，沒有對應的顯示字 */
-const SEA_IMG = {醬油: 'soy', 低鈉醬油: 'soy', 醬油膏: 'soy', 蠔油: 'oyster', 素蠔油: 'oyster', 鹽: 'salt', 糖: 'sugar', 冰糖: 'sugar', 黑糖: 'sugar', 米酒: 'ricewine', 紹興酒: 'ricewine', 香油: 'sesameoil', 麻油: 'sesameoil', 黑麻油: 'sesameoil', 醋: 'vinegar', 白醋: 'vinegar', 烏醋: 'blackvinegar', 太白粉: 'starch', 番茄醬: 'ketchup', 味醂: 'mirin', 豆瓣醬: 'doubanjiang', 白胡椒: 'pepper', 黑胡椒: 'pepper', 五香粉: 'pepper', 花椒: 'pepper', 芝麻醬: 'sesamepaste', 胡麻醬: 'sesamepaste', 味噌: 'miso', 食用油: 'oil', 橄欖油: 'oil'};
+const SEA_IMG = {蜂蜜: 'honey', 糖或蜂蜜: 'honey', 油蔥酥: 'shallot', 白芝麻: 'sesame', 肉桂粉: 'cinnamon', 柴魚片: 'bonito', 咖哩塊: 'curry', 檸檬汁: 'lemonjuice', 檸檬: 'lemonjuice', 泡打粉: 'bakingpowder', 小蘇打粉: 'bakingpowder', 花椒: 'sichuanpepper', 花椒粉: 'sichuanpepper', 八角: 'staranise', 辣油: 'chilioil', 乾辣椒: 'driedchili', 甜麵醬: 'sweetbean', 海苔絲: 'nori', 魚露: 'fishsauce', 堅果: 'nuts', 無調味堅果: 'nuts', 熟花生: 'nuts', 二砂糖: 'sugar', 糖粉: 'sugar', 醬油: 'soy', 低鈉醬油: 'soy', 醬油膏: 'soy', 蠔油: 'oyster', 素蠔油: 'oyster', 鹽: 'salt', 糖: 'sugar', 冰糖: 'sugar', 黑糖: 'sugar', 米酒: 'ricewine', 紹興酒: 'ricewine', 香油: 'sesameoil', 麻油: 'sesameoil', 黑麻油: 'sesameoil', 醋: 'vinegar', 白醋: 'vinegar', 烏醋: 'blackvinegar', 太白粉: 'starch', 番茄醬: 'ketchup', 味醂: 'mirin', 豆瓣醬: 'doubanjiang', 白胡椒: 'pepper', 黑胡椒: 'pepper', 五香粉: 'pepper', 花椒: 'pepper', 芝麻醬: 'sesamepaste', 胡麻醬: 'sesamepaste', 味噌: 'miso', 食用油: 'oil', 橄欖油: 'oil'};
 const seaPic = (n, cls) => SEA_IMG[n] ? `<img class="${cls}" src="img/w/sea/${SEA_IMG[n]}.webp" alt="" loading="lazy">` : `<span class="${cls} sea-tx">${n.slice(0, 1)}</span>`;
 /* 市場動線：先蔬果攤、再肉攤海鮮、最後超市乾貨與調味料 */
 const STALL = [['蔬果攤', 'Produce', ['蔬菜', '水果', '辛香', '菇類']], ['肉攤', 'Butcher', ['肉類']], ['海鮮攤', 'Fishmonger', ['海鮮']], ['超市', 'Grocery', ['蛋豆奶', '主食', '烘焙點心', '乾貨養生']]];
@@ -406,11 +422,11 @@ function recipeGrid() {
 }
 
 let ff = '全部';
-V.foods = () => `<section class="band yellow"><div class="wrap"><p class="eb">Ingredients</p><h1>食材圖鑑</h1><p class="lead">每樣食材怎麼挑、怎麼存、可以做哪些菜。點菜名直接看食譜。</p>
+V.foods = () => `<section class="band yellow"><div class="wrap"><p class="eb">Ingredients</p><h1>食材圖鑑</h1><p class="lead">每樣食材怎麼挑、怎麼存、可以做哪些菜。點菜名直接看食譜。</p><p class="legend st-note"><span class="st-tag cold">冷藏</span><span class="st-tag room">常溫陰涼處</span><span class="st-tag dry">常溫乾貨</span>保存天數都是買回來、還沒煮的狀態；煮熟的菜放涼後冷藏，2～3 天內吃完。</p>
   <div class="filters" style="margin:18px 0 0">${['全部', ...CATS].map(c => `<button class="fbtn ${ff === c ? 'on' : ''}" data-fc2="${c}">${c}</button>`).join('')}</div></div></section>
   <section class="band"><div class="wrap foods">${ING_RAW.filter(x => ff === '全部' || x[2] === ff).map(x => { const f = ING[x[0]], uses = RECIPES.filter(r => r.ing.some(([i]) => i === f.id));
     return `<div class="card fd">${foodSVG(f.id)}<div><h3>${f.name}<span class="chip">${f.cat}</span>${inFridge(f.id) ? '<span class="chip ok">冰箱有</span>' : ''}</h3>
-      ${f.custom ? '<p class="legend">自己新增的食材，還沒有插圖，先用虛線標籤代替。</p>' : ''}<p class="legend">冷藏約 ${f.keep >= 30 ? '一個月以上（常溫亦可）' : f.keep + ' 天'}・常見買法 ${fmtQ(f.step, f.unit)}${f.price ? ` 約 $${f.price}` : ''}</p><p>${f.tip}</p>
+      ${f.custom ? '<p class="legend">自己新增的食材，還沒有插圖，先用虛線標籤代替。</p>' : ''}<p class="legend"><span class="st-tag ${storeOf(f.id).k}">${storeOf(f.id).place}</span>${inFridge(f.id) ? `<span class="st-tag at">你家放${whereOf(f.id) === 'f' ? '冰箱' : '儲物櫃'}</span>` : ''}未煮可放 <b>${fmtDays(f.keep)}</b>・${storeOf(f.id).how}<br>常見買法 ${fmtQ(f.step, f.unit)}${f.price ? ` 約 $${f.price}` : ''}</p><p>${f.tip}</p>
       <div class="uses">${uses.map(r => `<button data-r="${r.id}">${r.n}</button>`).join('')}</div>
       <div class="row fd-act"><button class="sl-x ${S.buy[f.id] ? 'on' : ''}" data-buy="${f.id}">${S.buy[f.id] ? '✓ 在購物清單' : '＋ 加入購物清單'}</button><button class="sl-x ${inFridge(f.id) ? 'on' : ''}" data-f="${f.id}">${inFridge(f.id) ? '✓ 在冰箱（點了拿出）' : '放進冰箱'}</button>${f.custom ? `<button class="sl-x" data-cdel="${f.id}">刪除這個自訂食材</button>` : ''}</div></div></div>`; }).join('')}</div></section>`;
 
@@ -903,6 +919,8 @@ document.addEventListener('click', e => {
   if ('fq' in d) { rf.quick = !rf.quick; render(true); return; }
   if ('fc' in d && t.classList.contains('fbtn')) { rf.can = !rf.can; render(true); return; }
   if (d.fc2) { ff = d.fc2; render(true); return; }
+  if (d.fcat) { fc = d.fcat; render(true); return; }
+  if (d.mv) { const w = whereOf(d.mv) === 'f' ? 'p' : 'f'; S.where[d.mv] = w; save(); toast(`${ING[d.mv].name}：改放${w === 'f' ? '冰箱' : '儲物櫃'}`); render(true); return; }
   if (d.copy) { copyText(document.getElementById(d.copy).textContent, t); return; }
   switch (t.id) {
     case 'replan': makePlan(); render(true); toast('新的一週排好了！'); break;
@@ -935,7 +953,8 @@ document.addEventListener('change', e => {
 document.addEventListener('input', e => {
   const fm = e.target.form; if (fm && fm.dataset.addbar && e.target.name === 'nm') { const v = e.target.value.trim(), ex = v && findIng(v), hint = fm.querySelector('.ab-hint');
     fm.cat.hidden = !v || !!ex; hint.textContent = !v ? '' : ex ? `清單裡有「${ex.name}」（${ex.cat}）` : `清單裡沒有「${v}」，會新增成自訂食材，選一下分類`;
-    if (fm.dataset.addbar === 'fridge') { document.querySelectorAll('.picks .pk').forEach(b => b.hidden = !!v && !b.dataset.nm.includes(v)); document.querySelectorAll('.fr-picks .cat-h').forEach(h => { const pk = h.nextElementSibling; h.hidden = pk.querySelectorAll('.pk:not([hidden])').length === 0; pk.hidden = h.hidden; }); }
+    if (fm.dataset.addbar === 'fridge') { document.querySelectorAll('.fr-picks .pg').forEach(g => { const show = v ? true : fc === '全部' || fc === g.dataset.cat || fc === '家裡有'; let k = 0;
+      g.querySelectorAll('.pk').forEach(b => { b.hidden = v ? !b.dataset.nm.includes(v) : fc === '家裡有' && !b.classList.contains('on'); if (!b.hidden) k++; }); g.hidden = !show || !k; }); }
     return; }
 });
 document.addEventListener('input', e => { if (e.target.id === 'ckVol') { MUSIC.vol = +e.target.value; saveMusic(); Music.setDuck(Music.duck); return; } if (e.target.id === 'q') { rf.q = e.target.value; $('#rgrid').innerHTML = recipeGrid(); } });
