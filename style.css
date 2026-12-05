@@ -886,10 +886,22 @@ svg.art.cust{overflow:visible}
 .slist .tbtn{vertical-align:baseline}
 /* 冰箱頁：桌機左欄固定，放食材時看得到冰箱；剛放進去的食材彈一下 */
 @media(min-width:861px){
-  .fr-layout>div:first-child{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:0 6px 12px}
+  .fr-stick{position:sticky;top:76px}
 }
 @keyframes frPop{0%{transform:translateY(-38px) scale(.6);opacity:0}60%{transform:translateY(4px) scale(1.08);opacity:1}100%{transform:none}}
 @keyframes frFade{from{opacity:0}to{opacity:1}}
 image.fr-item.pop{transform-box:fill-box;transform-origin:50% 100%;animation:frPop .65s cubic-bezier(.3,1.2,.5,1)}
 g.fr-item.pop{animation:frFade .6s ease}
 @media(prefers-reduced-motion:reduce){.fr-item.pop{animation:none}}
+
+/* 冰箱固定區：不內捲，矮螢幕縮圖讓整塊放得下；清單移到下方整寬 */
+@media(min-width:861px) and (max-height:820px){ .fr-stick .fr-v2,.fr-stick .cb-v2{max-width:300px;margin-inline:auto} }
+@media(min-width:861px) and (max-height:700px){ .fr-stick .fr-v2,.fr-stick .cb-v2{max-width:250px} }
+.fr-sum{display:flex;align-items:center;gap:6px;width:100%;margin-top:12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-size:13.5px;color:var(--soft);cursor:pointer;transition:border-color .2s,background .2s}
+.fr-sum b{color:var(--head);font-size:15px}.fr-sum em{font-style:normal;color:#8A6A1E}
+.fr-sum span{margin-left:auto;color:var(--sage-d);font-weight:600}
+.fr-sum:hover{border-color:var(--sage);background:var(--sage-l)}
+.fl-band{padding-top:8px}
+.fl-band .fl-card{margin-top:0}
+@media(min-width:861px){ .fl-band .fl{display:grid;grid-template-columns:1fr 1fr;column-gap:36px} }
+#flist{scroll-margin-top:72px}

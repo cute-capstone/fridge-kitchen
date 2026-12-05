@@ -287,23 +287,28 @@ const catCount = c => ING_RAW.filter(x => x[2] === c).length;
 function frCats(ids) { const has = c => ids.filter(i => ING[i].cat === c).length;
   return `<div class="fcat-box"><div class="fcat-h"><span class="eb">Browse</span><span class="legend">點分類只看那一類・右上角綠色數字＝家裡有幾樣</span></div>
     ${catTiles({cur: fc, attr: 'fcat', n: has, sub: c => `${CAT_EN2[c]}・${catCount(c)}`, extra: [['全部', ICO_ALL, '全部', `All・${ING_RAW.length}`, 0], ['家裡有', ICO_HOME, '家裡有', 'At Home', ids.length]]})}</div>`; }
+/* 固定區下方的一行摘要：這一區幾樣、幾樣快到期，點了捲到完整清單 */
+function frSummary(ids) { if (!ids.length) return '';
+  const l = ids.filter(i => whereOf(i) === fz), warn = l.filter(i => daysLeft(i) <= 2).length;
+  return `<button class="fr-sum" data-goflist>${ZN[fz]}裡 <b>${l.length}</b> 樣${warn ? `・<em>${warn} 樣快到期</em>` : ''}<span>看清單 ↓</span></button>`; }
 V.fridge = () => {
   const ids = Object.keys(S.fridge).filter(i => ING[i]);
   const res = RECIPES.map(r => [r, match(r)]).sort((a, b) => a[1].coreMiss.length - b[1].coreMiss.length || b[1].pct - a[1].pct);
   const ok = res.filter(([, m]) => m.ok), near = res.filter(([, m]) => !m.ok && m.coreMiss.length <= 2 && m.have.length);
   return `<section class="band sky"><div class="wrap fr-layout">
-    <div>${(() => { const fI = ids.filter(i => whereOf(i) === 'f'), zI = ids.filter(i => whereOf(i) === 'z'), pI = ids.filter(i => whereOf(i) === 'p');
+    <div class="fr-stick">${(() => { const fI = ids.filter(i => whereOf(i) === 'f'), zI = ids.filter(i => whereOf(i) === 'z'), pI = ids.filter(i => whereOf(i) === 'p');
       const art = fz === 'p' ? cupboardHTML(pI) : fz === 'z' ? freezerGptSVG(zI) : fridgeSVG(fI, undefined, zI.length);
       const tab = (k, name, en, n) => `<button class="zs-b ${fz === k ? 'on' : ''}" data-fz="${k}" role="tab" aria-selected="${fz === k}"><i>${en}</i><b>${name}</b><span>${n}</span></button>`;
       return art + `<div class="zone-sw ${fz}" role="tablist" aria-label="看冰箱、冷凍或儲物櫃">${tab('f', '冰箱', 'Fridge', fI.length)}<span class="zs-sep" aria-hidden="true"></span>${tab('z', '冷凍', 'Freezer', zI.length)}<span class="zs-sep" aria-hidden="true"></span>${tab('p', '儲物櫃', 'Cupboard', pI.length)}</div>`; })()}<div class="row" style="justify-content:center;margin-top:10px">
       <button class="btn sm" id="clearF">清空冰箱</button><button class="btn sm" id="sampleF">放回範例食材</button></div>
       ${S.sample ? '<p class="legend" style="text-align:center">目前是範例冰箱，清空後換成你家的食材。</p>' : ''}
-      ${fridgeList(ids)}</div>
+      ${frSummary(ids)}</div>
     <div><p class="eb">My Fridge</p><h1>我的冰箱</h1><p class="lead">先點上面的分類，再點食材放進來或拿出來；放入日期記為今天，會依保存天數提醒先吃哪個。冷藏的自動進冰箱、米麵乾貨進儲物櫃，冰箱插圖下方切換「冰箱／冷凍／儲物櫃」查看（切到冷凍再點食材，會直接放進冷凍庫），清單裡可以改放哪裡。</p>
       ${addBar('fridge')}
       ${frCats(ids)}
       <div class="fr-picks">${CATS.map(c => `<div class="pg" data-cat="${c}" ${fc === '全部' || fc === c || (fc === '家裡有' && ids.some(i => ING[i].cat === c)) ? '' : 'hidden'}><div class="cat-h">${c}<i>${CAT_EN[c]}</i></div><div class="picks">${ING_RAW.filter(x => x[2] === c).map(x => { const id = x[0], on = inFridge(id); const left = on ? daysLeft(id) : 0; return `<button class="pk ${on ? 'on' : ''} ${ING[id].custom ? 'cu' : ''}" data-f="${id}" data-nm="${ING[id].name}" aria-pressed="${on}" ${fc === '家裡有' && !on ? 'hidden' : ''}>${foodSVG(id)}<span>${ING[id].name}</span>${on && left <= 2 ? `<span class="exp">${left <= 0 ? '快吃掉' : `剩 ${left} 天`}</span>` : ''}</button>`; }).join('')}</div></div>`).join('')}</div>
     </div></div></section>
+  ${ids.length ? `<section class="band fl-band" id="flist"><div class="wrap">${fridgeList(ids)}</div></section>` : ''}
   <section class="band"><div class="wrap"><div class="sec-h"><div><p class="eb">Ready to Cook</p><h2>現在就能做 <span class="num" style="color:var(--leaf)">${ok.length}</span> 道</h2></div></div>
     <div class="grid">${ok.length ? ok.map(([r]) => recipeCard(r)).join('') : '<p class="empty-st">還湊不出一道完整的菜，看看下面差一點就能做的。</p>'}</div></div></section>
   <section class="band peach"><div class="wrap"><div class="sec-h"><div><p class="eb">Almost There</p><h2>再買 1～2 樣就能做</h2></div></div>
@@ -942,6 +947,7 @@ document.addEventListener('click', e => {
   if ('fc' in d && t.classList.contains('fbtn')) { rf.can = !rf.can; render(true); return; }
   if (d.fc2) { ff = d.fc2; render(true); return; }
   if (d.fcat) { fc = d.fcat; render(true); return; }
+  if (t.closest('[data-goflist]')) { $('#flist')?.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
   if (d.fz) { if (fz === d.fz) return; fz = d.fz; const sw = $('.zone-sw'); sw.classList.remove('f', 'z', 'p'); sw.classList.add(fz); sw.querySelectorAll('.zs-b').forEach(b => { b.classList.toggle('on', b.dataset.fz === fz); b.setAttribute('aria-selected', b.dataset.fz === fz); }); setTimeout(() => render(true), 220); return; }
   if (d.mv) { const [id, w] = d.mv.split(':'); S.where[id] = w; save(); toast(`${ING[id].name}：改放${ZN[w]}${w === 'z' ? `，可放 ${fmtDays(daysLeft(id))}` : ''}，切到上面「${ZN2[w] === '櫃子' ? '儲物櫃' : ZN2[w]}」可看到`); render(true); return; }
   if (d.copy) { copyText(document.getElementById(d.copy).textContent, t); return; }
