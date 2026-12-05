@@ -265,10 +265,10 @@ function freezerGptSVG(ids) {
   const row = (l, s, bottom, gap, cx = 432) => l.map((id, i) => shelfItem(id, cx - l.length * gap / 2 + i * gap + (gap - s) / 2, bottom - s, s)).join('');
   const more = ids.length > 8 ? `<rect x="372" y="836" width="120" height="30" rx="15" fill="#FFFFFF" opacity=".92"/><text x="432" y="857" text-anchor="middle" font-size="16" font-weight="700" fill="#3F6E84" ${F}>還有 ${ids.length - 8} 樣</text>` : '';
   const empty = ids.length ? '' : `<text x="432" y="712" text-anchor="middle" font-size="24" fill="#4F7F95" ${F}>冷凍庫空空的</text>`;
-  return `<svg viewBox="140 10 590 990" class="fridge-svg fr-v2 fr-g fr-z" role="img" aria-label="拉開的冷凍抽屜，裡面有 ${ids.length} 樣">
+  return `<svg viewBox="52 10 760 990" class="fridge-svg fr-v2 fr-g fr-z" role="img" aria-label="拉開的冷凍抽屜，裡面有 ${ids.length} 樣">
   <image href="img/w/freezer-gpt.webp" x="0" y="0" width="1024" height="1024"/>
-  <g transform="rotate(-4 536 330)"><text x="536" y="322" text-anchor="middle" font-size="15" fill="#8A958F" font-style="italic" font-family="Cormorant Garamond,serif" letter-spacing=".12em">Freezer</text>
-    <text x="536" y="356" text-anchor="middle" font-size="32" fill="#3F6E84" font-weight="600" font-family="Cormorant Garamond,serif">${ids.length}</text><text x="536" y="374" text-anchor="middle" font-size="12" fill="#6F7A75" ${F}>樣冷凍中</text></g>
+  <g transform="rotate(-3 534 329)"><text x="534" y="309" text-anchor="middle" font-size="15" fill="#8A958F" font-style="italic" font-family="Cormorant Garamond,serif" letter-spacing=".12em">Freezer</text>
+    <text x="534" y="343" text-anchor="middle" font-size="32" fill="#3F6E84" font-weight="600" font-family="Cormorant Garamond,serif">${ids.length}</text><text x="534" y="362" text-anchor="middle" font-size="12" fill="#6F7A75" ${F}>樣冷凍中</text></g>
   ${row(back, 84, 728, 96)}${row(front, 100, 766, 106)}
   ${empty}${more}
   </svg>`;
@@ -285,7 +285,7 @@ function cupboardGptSVG(ids) {
       labels += `<rect x="${x + S / 2 - w / 2}" y="${SY[r] + 8}" width="${w}" height="20" rx="3" fill="#F6EEDD" stroke="#C4A574" stroke-width="1"/><text x="${x + S / 2}" y="${SY[r] + 22.5}" text-anchor="middle" font-size="13" fill="#6B5232" ${F}>${t}</text>`; }); });
   const more = ids.length > 12 ? `<rect x="448" y="690" width="120" height="30" rx="15" fill="#FFFFFF" opacity=".92"/><text x="508" y="711" text-anchor="middle" font-size="16" font-weight="700" fill="#6B5232" ${F}>還有 ${ids.length - 12} 樣</text>` : '';
   const empty = ids.length ? '' : `<text x="508" y="380" text-anchor="middle" font-size="26" fill="#6B5232" ${F}>儲物櫃還空空的</text><text x="508" y="414" text-anchor="middle" font-size="18" fill="#8C7556" ${F}>米、麵、乾貨可以放這裡</text>`;
-  return `<svg viewBox="200 0 620 1000" class="fridge-svg cb-v2 cb-g" role="img" aria-label="儲物櫃，放了 ${ids.length} 樣">
+  return `<svg viewBox="129 4 760 990" class="fridge-svg cb-v2 cb-g" role="img" aria-label="儲物櫃，放了 ${ids.length} 樣">
   <image href="img/w/cupboard-gpt.webp" x="0" y="0" width="1024" height="1024"/>
   ${items}${labels}${empty}${more}
   <g ${F} font-size="15" fill="#6B5232" text-anchor="middle"><text x="509" y="696">米・麵</text><text x="509" y="831">乾貨・其他</text></g>
