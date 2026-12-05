@@ -178,10 +178,10 @@ function shopping() {
 }
 function seasonings() {
   const set = new Map();
-  const skip = /^(水|冷開水|熱水|溫水|高湯或水|無)$/;
+  const skip = /^(水|冷開水|熱水|溫水|高湯或水|無|水依米量)$/;
   const ids = new Set(); [S.plan, S.me.on && S.me.plan].filter(Boolean).forEach(p => p.days.forEach(d => slotsOf(d).forEach(([k]) => d[k] !== 'left' && R[d[k]] && ids.add(d[k]))));
   ids.forEach(id => R[id].sea.split('、').forEach(raw => {
-    let n = raw.replace(/（.*?）/g, '').replace(/^.*?[：:]/, '').replace(/[\s\d½¼¾].*$/, '').replace(/(少許|適量|隨意|一小把|一把|幾滴|一點)$/, '').trim();
+    let n = raw.replace(/（.*?）/g, '').replace(/^.*?[：:]/, '').replace(/[\s\d½¼¾].*$/, '').replace(/(少許|適量|隨意|一小撮|一小把|一把|幾滴|一點)$/, '').trim();
     if (n === '太白粉水') n = '太白粉'; if (n === '油') n = '食用油';
     if (n && !skip.test(n)) { if (!set.has(n)) set.set(n, []); set.get(n).push(R[id].n); }
   }));
