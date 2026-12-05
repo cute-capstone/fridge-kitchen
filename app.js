@@ -246,6 +246,10 @@ const COOKED_NOTE = '以上天數是買回來、還沒煮的食材；煮熟的�
 
 /* 放哪裡：預設冷藏的進冰箱、乾貨與根莖類進儲物櫃；可以自己改（例如米放冰箱） */
 const whereOf = id => S.where[id] || (storeOf(id).k === 'cold' ? 'f' : 'p');
+let fz = 'f';
+/* 儲物櫃插圖：木頭櫃子，每層放幾樣 */
+function cupboardHTML(ids) { const rows = []; for (let i = 0; i < Math.max(3, Math.ceil(ids.length / 4)); i++) rows.push(ids.slice(i * 4, i * 4 + 4));
+  return `<div class="cupboard" role="img" aria-label="儲物櫃，放了 ${ids.length} 樣"><div class="cb-top"></div>${rows.map(r => `<div class="cb-shelf">${r.map(id => `<span class="cb-it">${foodSVG(id)}<small>${ING[id].name}</small></span>`).join('')}</div>`).join('')}${ids.length ? '' : '<p class="cb-empty">儲物櫃還空空的</p>'}</div>`; }
 /* 家裡有什麼：分「冰箱」和「儲物櫃」兩區，依到期排序 */
 function fridgeList(ids) {
   if (!ids.length) return '';
@@ -255,8 +259,8 @@ function fridgeList(ids) {
     ${l.length ? `<ul class="fl">${l.map(({id, left, ago}) => { const f = ING[id], st = left <= 0 ? ['bad', '快吃掉'] : left <= 2 ? ['warn', `剩 ${left} 天`] : [w === 'f' ? 'ok' : 'dry', `還可放 ${fmtDays(left)}`];
       return `<li>${foodSVG(id)}<span class="fl-t"><b>${f.name}${f.custom ? '<em>自訂</em>' : ''}</b><small>${md(S.fridge[id])} 放入・${ago <= 0 ? '今天' : ago + ' 天前'}・${storeOf(id).place}</small></span><span class="fl-st ${st[0]}">${st[1]}</span>
         <span class="fl-act"><button class="sl-x" data-mv="${id}" title="改放${w === 'f' ? '儲物櫃' : '冰箱'}">${w === 'f' ? '→ 移到櫃子' : '→ 移到冰箱'}</button><button class="sl-x ${S.buy[id] ? 'on' : ''}" data-buy="${id}">${S.buy[id] ? '✓ 在清單' : '＋ 要買'}</button><button class="sl-x" data-f="${id}">吃完了</button></span></li>`; }).join('')}</ul>` : `<p class="legend fl-empty">${w === 'f' ? '冰箱裡沒有東西。' : '儲物櫃沒有登記東西；米、麵、乾貨可以放這裡。'}</p>`}</div>`; };
-  return `<div class="card fl-card">${zone('f', 'In the Fridge', '冰箱裡', '冷藏・快到期的排前面')}${zone('p', 'In the Cupboard', '儲物櫃', '常溫・米麵乾貨與根莖類')}
-    <p class="legend fl-foot">放錯地方按「移到櫃子／移到冰箱」，例如家裡米放冰箱就移過去，以後都記得。「要買」加進購物清單；「吃完了」從家裡拿掉。<br>${COOKED_NOTE}</p></div>`;
+  return `<div class="card fl-card">${fz === 'f' ? zone('f', 'In the Fridge', '冰箱裡', '冷藏・快到期的排前面') : zone('p', 'In the Cupboard', '儲物櫃', '常溫・米麵乾貨與根莖類')}
+    <p class="legend fl-foot">上方切換「冰箱／儲物櫃」看兩邊各有什麼。放錯地方按「移到櫃子／移到冰箱」，例如家裡米放冰箱就移過去，以後都記得。「要買」加進購物清單；「吃完了」從家裡拿掉。<br>${COOKED_NOTE}</p></div>`;
 }
 /* 搜尋＋新增列：找得到就點，找不到就新增自訂食材 */
 function addBar(where) {
@@ -274,11 +278,13 @@ V.fridge = () => {
   const res = RECIPES.map(r => [r, match(r)]).sort((a, b) => a[1].coreMiss.length - b[1].coreMiss.length || b[1].pct - a[1].pct);
   const ok = res.filter(([, m]) => m.ok), near = res.filter(([, m]) => !m.ok && m.coreMiss.length <= 2 && m.have.length);
   return `<section class="band sky"><div class="wrap fr-layout">
-    <div>${ids.some(i => whereOf(i) === 'f') ? fridgeSVG(ids.filter(i => whereOf(i) === 'f')) : '<img class="hero-art" src="img/w/empty-fridge.webp" alt="冰箱空空的">'}<div class="row" style="justify-content:center;margin-top:10px">
+    <div>${(() => { const fI = ids.filter(i => whereOf(i) === 'f'), pI = ids.filter(i => whereOf(i) === 'p');
+      return `<div class="zone-sw" role="tablist" aria-label="看冰箱或儲物櫃"><button class="${fz === 'f' ? 'on' : ''}" data-fz="f" role="tab" aria-selected="${fz === 'f'}"><b>冰箱</b><small>冷藏・${fI.length} 樣</small></button><button class="${fz === 'p' ? 'on' : ''}" data-fz="p" role="tab" aria-selected="${fz === 'p'}"><b>儲物櫃</b><small>常溫・${pI.length} 樣</small></button></div>`
+        + (fz === 'p' ? cupboardHTML(pI) : fI.length ? fridgeSVG(fI) : '<img class="hero-art" src="img/w/empty-fridge.webp" alt="冰箱空空的">'); })()}<div class="row" style="justify-content:center;margin-top:10px">
       <button class="btn sm" id="clearF">清空冰箱</button><button class="btn sm" id="sampleF">放回範例食材</button></div>
       ${S.sample ? '<p class="legend" style="text-align:center">目前是範例冰箱，清空後換成你家的食材。</p>' : ''}
       ${fridgeList(ids)}</div>
-    <div><p class="eb">My Fridge</p><h1>我的冰箱</h1><p class="lead">先點上面的分類，再點食材放進來或拿出來；放入日期記為今天，會依保存天數提醒先吃哪個。冷藏的自動進冰箱、米麵乾貨進儲物櫃，左邊清單可以改放哪裡。</p>
+    <div><p class="eb">My Fridge</p><h1>我的冰箱</h1><p class="lead">先點上面的分類，再點食材放進來或拿出來；放入日期記為今天，會依保存天數提醒先吃哪個。冷藏的自動進冰箱、米麵乾貨進儲物櫃，左上角切換「冰箱／儲物櫃」查看，清單裡可以改放哪裡。</p>
       ${addBar('fridge')}
       ${frCats(ids)}
       <div class="fr-picks">${CATS.map(c => `<div class="pg" data-cat="${c}" ${fc === '全部' || fc === c || (fc === '家裡有' && ids.some(i => ING[i].cat === c)) ? '' : 'hidden'}><div class="cat-h">${c}<i>${CAT_EN[c]}</i></div><div class="picks">${ING_RAW.filter(x => x[2] === c).map(x => { const id = x[0], on = inFridge(id); const left = on ? daysLeft(id) : 0; return `<button class="pk ${on ? 'on' : ''} ${ING[id].custom ? 'cu' : ''}" data-f="${id}" data-nm="${ING[id].name}" aria-pressed="${on}" ${fc === '家裡有' && !on ? 'hidden' : ''}>${foodSVG(id)}<span>${ING[id].name}</span>${on && left <= 2 ? `<span class="exp">${left <= 0 ? '快吃掉' : `剩 ${left} 天`}</span>` : ''}</button>`; }).join('')}</div></div>`).join('')}</div>
@@ -905,7 +911,7 @@ document.addEventListener('click', e => {
   if (CK && d.got) { CK.got[d.got] = !CK.got[d.got]; t.classList.toggle('got'); t.setAttribute('aria-pressed', !!CK.got[d.got]); chime('tick'); if (CK.r.ing.every(([x]) => CK.got[x])) { toast('食材都備好了，開始做吧！'); clearTimeout(CK.h); stopVoice(); CK.auto = true; showStep(1); } return; }
   if (CK && d.trk) { MUSIC.track = d.trk; MUSIC.on = true; saveMusic(); ckMusic(); const a = CK.auto; CK.auto = false; CK.panel = true; ckRerender(); CK.auto = a; return; }
   if (d.timer) { startTimer(+d.timer, d.tn); return; }
-  if (d.f) { if (inFridge(d.f)) delete S.fridge[d.f]; else S.fridge[d.f] = TODAY; S.sample = false; save(); render(true); return; }
+  if (d.f) { if (inFridge(d.f)) delete S.fridge[d.f]; else { S.fridge[d.f] = TODAY; if (location.hash === '#fridge') toast(`${ING[d.f].name}：放進${whereOf(d.f) === 'f' ? '冰箱' : '儲物櫃'}${whereOf(d.f) !== fz ? '（在另一個頁籤）' : ''}`); } S.sample = false; save(); render(true); return; }
   if (d.sw) { const [w, i, k] = d.sw.split('-'); openPicker(w, +i, k); return; }
   if ('pick' in d) { const [w, i, k] = $('#picker-body').dataset.slot.split('-'); PL(w).days[+i][k] = d.pick || null; save(); $('#picker').hidden = true; render(true); toast('已換好'); return; }
   if (d.add) { const id = $('#sheet-body').dataset.id, r = R[id], k = {one: 'l', main: 'm', veg: 'v', soup: 's', sweet: 'x'}[r.t]; PL(S.tab === 'me' ? 'me' : 'fam').days[+d.add][k] = id; save(); const L = dayLabel(+d.add); toast(`${r.n} 已排進 ${L.m}/${L.n}（${L.w}）`); render(true); return; }
@@ -920,7 +926,8 @@ document.addEventListener('click', e => {
   if ('fc' in d && t.classList.contains('fbtn')) { rf.can = !rf.can; render(true); return; }
   if (d.fc2) { ff = d.fc2; render(true); return; }
   if (d.fcat) { fc = d.fcat; render(true); return; }
-  if (d.mv) { const w = whereOf(d.mv) === 'f' ? 'p' : 'f'; S.where[d.mv] = w; save(); toast(`${ING[d.mv].name}：改放${w === 'f' ? '冰箱' : '儲物櫃'}`); render(true); return; }
+  if (d.fz) { fz = d.fz; render(true); return; }
+  if (d.mv) { const w = whereOf(d.mv) === 'f' ? 'p' : 'f'; S.where[d.mv] = w; save(); toast(`${ING[d.mv].name}：改放${w === 'f' ? '冰箱' : '儲物櫃'}，切到上面「${w === 'f' ? '冰箱' : '儲物櫃'}」可看到`); render(true); return; }
   if (d.copy) { copyText(document.getElementById(d.copy).textContent, t); return; }
   switch (t.id) {
     case 'replan': makePlan(); render(true); toast('新的一週排好了！'); break;
