@@ -19,50 +19,40 @@
   const base = t => local ? `../${t.dir}/` : `https://cute-capstone.github.io/${t.repo}/`;
   const href = t => local ? base(t) + 'index.html' : base(t);
   /* 圖示用各站自己的 favicon；讀不到時退回線條小圖 */
-  const icon = t => `<img src="${t.id === SITE ? '' : base(t)}${t.icon}" alt="" width="34" height="34" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><svg viewBox="0 0 28 28" aria-hidden="true" hidden>${t.ic}</svg>`;
+  const icon = t => `<img src="${t.id === SITE ? '' : base(t)}${t.icon}" alt="" width="20" height="20" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><svg viewBox="0 0 28 28" aria-hidden="true" hidden>${t.ic}</svg>`;
   const css = `
-.tf{--tf-c-ink:var(--tf-ink,var(--ink,#33303a));--tf-c-soft:var(--tf-soft,var(--soft,#83808e));--tf-c-line:var(--tf-line,var(--line,#e6e3ec));--tf-c-paper:var(--tf-paper,var(--paper,#fff));
-  width:min(1080px,100% - 32px);margin:48px auto 0;padding:28px 0 calc(28px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--tf-c-line);color:var(--tf-c-soft);font-size:13px;line-height:1.5;box-sizing:border-box}
+.tf{--tf-c-ink:var(--tf-ink,var(--ink,#33303a));--tf-c-soft:var(--tf-soft,var(--soft,#83808e));--tf-c-line:var(--tf-line,var(--line,#e6e3ec));
+  width:min(1080px,100% - 32px);margin:40px auto 0;padding:18px 0 calc(22px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--tf-c-line);color:var(--tf-c-soft);font-size:12.5px;line-height:1.5;box-sizing:border-box;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px}
 .tf *{box-sizing:border-box}
-.tf-h{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:0 0 16px;font-size:12px;letter-spacing:.14em}
-.tf-h i{font-family:"Cormorant Garamond","Playfair Display",Georgia,serif;font-size:16px;letter-spacing:.02em;color:var(--tf-c-ink)}
-.tf-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;list-style:none;margin:0;padding:0}
-.tf-card{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--tf-c-paper);border:1px solid var(--tf-c-line);text-decoration:none;color:inherit;transition:transform .18s,border-color .18s,box-shadow .18s}
-a.tf-card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--k) 55%,transparent);box-shadow:0 10px 22px -16px var(--k)}
-.tf-ic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:var(--k);background:color-mix(in srgb,var(--k) 14%,transparent)}
-.tf-ic [hidden]{display:none}
-.tf-ic img{width:34px;height:34px;object-fit:contain;border-radius:8px;display:block}
-.tf-ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.tf-t{display:grid;gap:1px;min-width:0}
-.tf-t b{color:var(--tf-c-ink);font-size:15px;font-weight:700;letter-spacing:.02em}
-.tf-t b em{font:italic 400 13px "Cormorant Garamond","Playfair Display",Georgia,serif;color:var(--tf-c-soft);margin-left:6px;letter-spacing:0}
-.tf-t span{font-size:12.5px}
-.tf-here{margin-left:auto;flex:none;font-size:11px;padding:2px 8px;border-radius:999px;color:var(--k);background:color-mix(in srgb,var(--k) 12%,transparent)}
-.tf-go{margin-left:auto;flex:none;color:var(--tf-c-soft);transition:transform .18s}
-a.tf-card:hover .tf-go{transform:translateX(3px);color:var(--k)}
-.tf-by{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:6px 14px;margin-top:20px}
-.tf-by i{font-family:"Cormorant Garamond","Playfair Display",Georgia,serif;font-size:14px}
-.tf-by a{color:var(--tf-c-ink);font-weight:600;text-decoration:none;border-bottom:1px solid var(--tf-c-line)}
+.tf i{font-family:"Cormorant Garamond","Playfair Display",Georgia,serif;font-size:14px;letter-spacing:.02em}
+.tf-more{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:0;padding:0;list-style:none}
+.tf-more li:first-child{margin-right:-4px}
+.tf-a{display:inline-flex;align-items:center;gap:7px;color:var(--tf-c-soft);text-decoration:none;opacity:.85;transition:opacity .2s,color .2s}
+.tf-a:hover{opacity:1;color:var(--tf-c-ink)}
+.tf-a img,.tf-a svg{width:20px;height:20px;border-radius:5px;display:block;filter:saturate(.8);transition:filter .2s}
+.tf-a svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tf-a:hover img{filter:none}
+.tf-a [hidden]{display:none}
+.tf-a span{border-bottom:1px solid transparent;transition:border-color .2s}
+.tf-a:hover span{border-color:currentColor}
+.tf-by{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:0}
+.tf-by a{color:var(--tf-c-ink);text-decoration:none;border-bottom:1px solid var(--tf-c-line)}
 .tf-by a:hover{border-color:currentColor}
-.tf-v{display:inline-flex;align-items:baseline;gap:6px;padding-left:14px;border-left:1px solid var(--tf-c-line)}
+.tf-v{display:inline-flex;align-items:baseline;gap:5px;padding-left:14px;border-left:1px solid var(--tf-c-line)}
 .tf-v[hidden]{display:none}
-.tf-v b{font:600 20px "Cormorant Garamond","Playfair Display",Georgia,serif;color:var(--tf-c-ink);font-variant-numeric:oldstyle-nums;letter-spacing:.03em}
-@media(prefers-reduced-motion:reduce){.tf-card,.tf-go{transition:none}}`;
+.tf-v b{font:600 16px "Cormorant Garamond","Playfair Display",Georgia,serif;color:var(--tf-c-ink);font-variant-numeric:oldstyle-nums;letter-spacing:.03em}
+@media(max-width:640px){.tf{justify-content:center;text-align:center}.tf-more,.tf-by{justify-content:center}}
+@media(prefers-reduced-motion:reduce){.tf-a,.tf-a img{transition:none}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const cur = TOOLS.find(t => t.id === SITE);
-  const card = t => {
-    const inner = `<span class="tf-ic">${icon(t)}</span>
-      <span class="tf-t"><b>${t.zh}<em>${t.en}</em></b><span>${t.d}</span></span>`;
-    return t.id === SITE
-      ? `<li><div class="tf-card" style="--k:${t.c}" aria-current="page">${inner}<span class="tf-here">你在這裡</span></div></li>`
-      : `<li><a class="tf-card" style="--k:${t.c}" href="${href(t)}" ${local ? '' : 'target="_blank" rel="noopener"'}>${inner}<svg class="tf-go" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>`;
-  };
+  /* 低調版：一行小連結，只列另外兩個工具 */
+  const link = t => `<li><a class="tf-a" href="${href(t)}" ${local ? '' : 'target="_blank" rel="noopener"'} title="${t.zh}・${t.d}">${icon(t)}<span>${t.zh}</span></a></li>`;
   const f = document.createElement('footer');
   f.className = 'tf';
-  f.innerHTML = `<p class="tf-h"><i>Little Tools</i>・小工具串聯</p>
-    <ul class="tf-list">${TOOLS.map(card).join('')}</ul>
+  f.innerHTML = `<ul class="tf-more"><li><i>More little tools</i></li>${TOOLS.filter(t => t.id !== SITE).map(link).join('')}</ul>
     <p class="tf-by"><span><i>Designed by</i> <a href="http://mepopedia.com/~jinjin/" target="_blank" rel="noopener">JinJinWang</a></span>
-      <span class="tf-v" id="tfVisit" hidden><i>Visitors</i><b id="tfN">—</b><span>次拜訪${cur ? cur.zh : ''}</span></span></p>`;
+      <span class="tf-v" id="tfVisit" hidden><i>Visitors</i><b id="tfN">—</b></span></p>`;
   (document.querySelector('[data-tools-foot]') || document.body).appendChild(f);
 
   /* 計數器：先顯示上次存的數字，讀到再更新（服務偶爾很慢） */

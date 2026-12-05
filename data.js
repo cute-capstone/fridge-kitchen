@@ -35,6 +35,7 @@ const ING_RAW = [
   ['porkbelly','五花肉','肉類',2,300,'g',130,'meat','#F4A9A0','#FFFFFF','肥瘦層次分明、皮白無毛。切塊分裝冷凍。','pork belly'],
   ['spareribs','排骨','肉類',2,300,'g',150,'meat','#E99187','#FFF0EC','請肉攤剁小塊。汆燙後分裝冷凍，煮湯直接下鍋。','pork ribs'],
   ['beefslice','牛肉片','肉類',2,300,'g',180,'meat','#C9555A','#FFD9D9','顏色鮮紅不暗沉。退冰後不要再冷凍。','sliced beef'],
+  ['beefrib','牛肋條／牛腩','肉類',2,600,'g',360,'meat','#B5473F','#F3D2B8','燉湯首選。牛肋條油花多、口感 Q 彈；牛腩較瘦、帶筋耐燉，想減脂選牛腩。切大塊分裝冷凍。','beef short rib / brisket'],
   ['fish','鱸魚','海鮮',1,1,'條',180,'fish','#9FC3D8','#E9F3F8','眼睛清亮、魚鰓鮮紅、按壓有彈性。請攤商處理好內臟。','sea bass'],
   ['mackerel','鯖魚片','海鮮',2,1,'片',60,'fish','#5D7B93','#C9D9E3','買冷凍的薄鹽鯖魚最方便，前一晚移冷藏退冰。','mackerel fillet'],
   ['shrimp','蝦仁','海鮮',2,200,'g',150,'shrimp','#F7A08C','#FFD9CC','冷凍蝦仁要選無結塊。用前泡冷水解凍。','peeled shrimp'],
@@ -577,12 +578,22 @@ RECIPES.push(
  {id:'sweetpotato-congee',n:'地瓜稀飯',en:'sweet potato congee',t:'one',m:35,d:1,k:300,g:['well'],
   ing:[['rice',0.6],['sweetpotato',1]],sea:'水 1400 ml',
   steps:['米洗好；地瓜去皮切塊。','水煮滾放米和地瓜。','小火煮，偶爾攪拌，煮到米粒開花、地瓜鬆軟。|1800','配醬菜、肉鬆、炒青菜一起吃。'],
-  tip:'電鍋版：米、地瓜、水放內鍋，外鍋 2 杯水，跳起燜 15 分鐘。'}
+  tip:'電鍋版：米、地瓜、水放內鍋，外鍋 2 杯水，跳起燜 15 分鐘。'},
+ {id:'braised-beef-noodle',n:'紅燒牛肉麵',en:'braised beef noodle soup',t:'one',m:120,d:3,k:760,
+  ing:[['beefrib',300],['noodle',1],['tomato',1],['onion',0.5],['ginger',0.25],['scallion',0.3],['garlic',0.2],['chili',0.5],['bokchoy',0.5]],
+  sea:'豆瓣醬 1 大匙、醬油 2 大匙、冰糖 2 小匙、米酒 2 大匙、八角 1 顆、花椒 ½ 小匙、水 1000 ml',
+  steps:['牛肋條（或牛腩）切 4 公分大塊，冷水下鍋煮滾 3 分鐘，撈起沖掉浮沫。|180','番茄、洋蔥切塊；薑切片，蔥切段，蒜拍扁，辣椒對切。','鍋裡放少許油，爆香薑、蔥白、蒜、辣椒，加豆瓣醬小火炒出紅油。|120','放牛肉塊翻炒上色，沿鍋邊淋米酒，加醬油、冰糖炒勻。|180','加番茄、洋蔥、八角、花椒和水，煮滾後轉小火蓋鍋燉。|5400','燉到筷子能輕鬆插進牛肉，嚐過湯頭再補一點醬油或水。','另一鍋煮麵、燙青江菜，撈進碗裡，淋湯、放牛肉，撒蔥花。|240'],
+  tip:'紅燒＝豆瓣醬＋醬油的濃郁版。牛肋條燉起來最香，但油多熱量高；放冷藏一晚撈掉上層牛油再加熱，湯更清爽也更健康。電鍋版：步驟 4 之後全部放內鍋，外鍋 2 杯水，跳起再燜 30 分鐘。'},
+ {id:'clear-beef-noodle',n:'清燉牛肉麵',en:'clear-broth beef noodle soup',t:'one',m:120,d:2,k:480,g:['fit','well'],
+  ing:[['beefrib',300],['noodle',0.75],['daikon',0.5],['carrot',0.5],['ginger',0.25],['scallion',0.3],['bokchoy',0.5]],
+  sea:'米酒 1 大匙、白胡椒粒 ½ 小匙、鹽 ½ 小匙（起鍋前再調）、水 1300 ml',
+  steps:['牛腩（或牛肋條）切 4 公分大塊，冷水下鍋煮滾 3 分鐘，撈起沖乾淨。|180','白蘿蔔、紅蘿蔔去皮切滾刀塊；薑切厚片，蔥切段。','牛肉、薑片、蔥段、白胡椒粒和水一起下鍋，加米酒，煮滾撈浮沫後轉小火燉。|3600','加白蘿蔔、紅蘿蔔，再燉到蘿蔔透明、牛肉軟爛。|1800','撈掉湯面浮油，起鍋前才加鹽，越清淡越好。','另一鍋煮麵、燙青江菜，撈進碗裡，淋湯、放牛肉和蘿蔔，撒蔥花。|240'],
+  tip:'清燉＝不放醬油和豆瓣醬，喝的是牛肉和蘿蔔的原味，比紅燒少約 280 大卡、鈉也少很多。減脂吃法：選牛腩不選牛肋條、湯冷藏後撈掉白色牛油、麵減半多放蘿蔔和青菜。有高血壓的人湯少喝幾口。'}
 );
 /* 主食細分（食譜頁「飯類／麵類／粥類」篩選用） */
 const STAPLE = {
   '飯類': ['lurou-rice','curry','egg-fried-rice','salmon-bowl','veg-curry','vegan-lurou','brownrice-bowl','pineapple-rice','oyakodon','tomato-beef-rice','mushroom-rice','kimchi-rice','omurice'],
-  '麵類': ['rice-noodle','zhajiang','scallion-noodle','tomato-beef-noodle','sesame-noodle','udon-stirfry','meat-sauce-pasta','ants-tree','veg-noodle-soup'],
+  '麵類': ['rice-noodle','zhajiang','scallion-noodle','tomato-beef-noodle','braised-beef-noodle','clear-beef-noodle','sesame-noodle','udon-stirfry','meat-sauce-pasta','ants-tree','veg-noodle-soup'],
   '粥類': ['oat-congee','century-congee','seafood-congee','taiwan-congee','pumpkin-congee','sweetpotato-congee']
 };
 /* 溫度：冰涼／常溫的菜不畫熱氣（程式畫的盤子、跟著做、ChatGPT 插圖指令都會照這個） */
