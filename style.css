@@ -841,12 +841,6 @@ svg.art.cust{overflow:visible}
 .zs-b.on{color:var(--head)}.zs-b.on::after{width:28px}
 .zs-b[data-fz=p].on{color:#8A6633}
 .zs-b:focus-visible{outline:2px solid var(--sage-d);outline-offset:2px;border-radius:8px}
-.cupboard{position:relative;max-width:420px;margin:0 auto;padding:16px 16px 20px;border-radius:14px;background:linear-gradient(#E9D7B6,#DEC69B);border:3px solid #B8925A;box-shadow:inset 0 0 0 6px #F3E6CC,0 14px 30px -18px rgba(80,50,10,.5)}
-.cb-top{height:10px;margin:-8px -8px 10px;border-radius:6px;background:#C9A46A}
-.cb-shelf{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;min-height:96px;align-items:end;padding:8px 6px 6px;border-bottom:8px solid #B8925A;border-radius:2px;background:rgba(255,255,255,.35);margin-bottom:12px}
-.cb-it{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:#5C4320}
-.cb-it svg,.cb-it img{width:56px;height:56px}
-.cb-empty{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:#7A5C2A;font-weight:600}
 
 /* ===== 選單精緻化 ===== */
 /* 篩選膠囊（食譜等頁） */
@@ -875,3 +869,9 @@ svg.art.cust{overflow:visible}
 .fc-t.on .fc-ic{background:rgba(255,255,255,.92)}
 .fc-t.on .fc-n{background:#fff;color:var(--sage-d);box-shadow:0 0 0 2px #4E7465}
 @media(max-width:600px){.fcat{grid-template-columns:repeat(3,1fr)}.fc-t{flex-direction:column;gap:3px;padding:8px 4px;text-align:center}.fc-tx{align-items:center}.fc-tx small{display:none}}
+/* 冰箱／儲物櫃 質感版（12/05） */
+.fr-layout .fr-v2,.fr-layout .cb-v2{max-width:430px;filter:drop-shadow(0 18px 24px rgba(36,48,43,.10))}
+.cb-v2 .fr-item,.fr-v2 .fr-item{cursor:default}
+.fl-st.ice{background:#E3EEF3;color:#3F6E84}
+.fl-zone.z .fl-h h3 b{color:#4F7F95}
+.zs-b[data-fz=z].on{color:#3F6E84}

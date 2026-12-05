@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>冰箱插圖比較</title>
+<link rel="stylesheet" href="style.css?v=47">
+<style>body{padding:28px max(4vw,16px)}h1{font-size:clamp(30px,4vw,44px);margin-bottom:6px}.lead{color:var(--soft);margin:0 0 22px}
+.set{margin:0 auto 34px;max-width:1180px}.set h2{font-size:24px;margin:0 0 12px}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
+.cmp figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column}
+.cmp svg,.cmp img{width:100%;height:auto;display:block;max-height:520px;object-fit:contain}
+.cmp figcaption{font-size:14.5px;margin-top:10px;color:var(--soft)}.cmp figcaption b{display:block;font:500 19px "Noto Serif TC",serif;color:var(--head)}
+.ph{flex:1;min-height:300px;display:grid;place-items:center;text-align:center;border:1.5px dashed var(--line2);border-radius:12px;color:var(--soft);font-size:14px;padding:16px}
+.ph code{font-size:13px;color:var(--coral-d)}</style></head>
+<body><h1>冰箱插圖比較</h1><p class="lead">左邊是程式畫的（網站現在用的），右邊是 ChatGPT 畫的。圖還沒存進來的格子會顯示要存的檔名。</p>
+<div id="sets"></div>
+<script src="data.js?v=47"></script><script src="art.js?v=47"></script>
+<script>{
+const fridgeIds = ['scallion','egg','tofu','porkmince','shiitake','milk','tomato','cabbage','carrot','spinach'].filter(i => ING[i]);
+const pantryIds = ['rice','pasta','oats','redbean','onion','garlic','sweetpotato','goji'].filter(i => ING[i]);
+const freezerIds = ['porkmince','shrimp','chickenthigh','salmon','bread'].filter(i => ING[i]);
+const gpt = (file, title) => `<figure data-img="${file}"><div class="ph">還沒有圖<br>存成 <code>img/${file}</code></div><figcaption><b>${title}</b>ChatGPT 手繪風</figcaption></figure>`;
+const code = (svg, title, note) => `<figure>${svg}<figcaption><b>${title}</b>${note}</figcaption></figure>`;
+const SETS = [
+  ['冰箱打開', code(fridgeSVG(fridgeIds, 'a', 3), '程式畫的', '食材依你家冰箱自動換；網站現在用的'), gpt('fridge-gpt-full.png', 'ChatGPT 放滿食材'), gpt('fridge-gpt.png', 'ChatGPT 空架子（網站要用的）'), `<figure><img src="img/w/fridge.webp" alt="原本的黃色冰箱"><figcaption><b>原本的黃色冰箱</b>「今天」頁開頭那張</figcaption></figure>`],
+  ['冷凍庫', code(freezerSVG(freezerIds), '程式畫的', '冷凍頁籤'), gpt('freezer-gpt.png', 'ChatGPT 冷凍抽屜')],
+  ['儲物櫃', code(cupboardSVG(pantryIds), '程式畫的', '儲物櫃頁籤'), gpt('cupboard-gpt.png', 'ChatGPT 儲物櫃')]
+];
+document.getElementById('sets').innerHTML = SETS.map(([t, ...f]) => `<section class="set"><h2>${t}</h2><div class="cmp">${f.join('')}</div></section>`).join('');
+/* 有存圖就換上去 */
+document.querySelectorAll('[data-img]').forEach(fg => { const im = new Image(); im.alt = ''; im.onload = () => fg.querySelector('.ph').replaceWith(im); im.src = 'img/' + fg.dataset.img + '?t=' + Date.now(); });
+}</script></body></html>

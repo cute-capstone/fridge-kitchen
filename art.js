@@ -132,38 +132,258 @@ function dishSVG(r, cls = '') {
   return `<svg class="art ${cls}" viewBox="0 -8 160 140" role="img" aria-label="${r.n}">${tp === 'hot' ? steam : tp === 'cold' ? chill : ''}${base}${items}</svg>`;
 }
 
-/* 大冰箱：門打開，架上排著冰箱裡的食材 */
-function fridgeSVG(ids) {
-  /* 配合 ChatGPT 插圖的奶油黃冰箱：門往右打開、內部暖光；裡面的食材用插圖（沒有插圖的才用程式畫的角色） */
-  const L = '#5F6660', shelves = [[], [], [], []];
-  const order = ['蔬菜', '水果', '辛香', '菇類', '蛋豆奶', '肉類', '海鮮', '烘焙點心', '乾貨養生', '主食'];
-  const sorted = ids.slice().sort((a, b) => order.indexOf(ING[a].cat) - order.indexOf(ING[b].cat));
-  sorted.slice(0, 16).forEach((id, i) => shelves[Math.floor(i / 4)].push(id));
-  const rows = shelves.map((row, si) => row.map((id, i) => {
-    const f = ING[id], x = 66 + i * 54, y = 40 + si * 72;
-    if (f.custom) return `<g class="fr-item" transform="translate(${x - 2} ${y}) scale(.5)"><title>${f.name}（自訂）</title><rect x="16" y="20" width="68" height="62" rx="16" fill="${f.c1}" opacity=".35"/><rect x="16" y="20" width="68" height="62" rx="16" fill="none" stroke="#5F6660" stroke-width="2.4" stroke-dasharray="5 5"/><text x="50" y="62" text-anchor="middle" font-size="30" font-weight="700" fill="#3B4743">${f.name.slice(0, 1)}</text></g>`;
-    return FOOD_IMG.includes(id)
-      ? `<image class="fr-item" href="img/w/food/${id}.webp" x="${x - 4}" y="${y - 2}" width="54" height="54"><title>${f.name}</title></image>`
-      : `<g class="fr-item" transform="translate(${x} ${y}) scale(.5)"><title>${f.name}</title>${(SHAPES[f.shape] || SHAPES.round)(f.c1, f.c2)}</g>`;
-  }).join('')).join('');
-  const more = ids.length > 16 ? `<text x="170" y="326" text-anchor="middle" font-size="12.5" font-weight="700" fill="${L}" opacity=".7">還有 ${ids.length - 16} 樣</text>` : '';
-  const empty = ids.length ? '' : `<text x="170" y="176" text-anchor="middle" font-size="15" fill="${L}" opacity=".6">冰箱空空的～</text><text x="170" y="198" text-anchor="middle" font-size="12.5" fill="${L}" opacity=".5">點右邊的食材放進來</text>`;
-  const ln = `stroke="${L}" stroke-width="2.2" stroke-linejoin="round"`;
-  return `<svg viewBox="0 0 400 372" class="fridge-svg" role="img" aria-label="打開的冰箱，裡面有 ${ids.length} 樣食材">
-    <defs><radialGradient id="frGlow" cx="50%" cy="8%" r="95%"><stop offset="0" stop-color="#FFF8E2"/><stop offset=".55" stop-color="#FBF1D9"/><stop offset="1" stop-color="#F1E3C2"/></radialGradient>
-      <linearGradient id="frBody" x1="0" x2="1"><stop offset="0" stop-color="#F7E8BC"/><stop offset="1" stop-color="#F1DDA6"/></linearGradient></defs>
-    <ellipse cx="205" cy="356" rx="168" ry="9" fill="${L}" opacity=".12"/>
-    <rect x="68" y="336" width="18" height="12" rx="4" fill="#B9AE92" ${ln} stroke-width="1.6"/><rect x="256" y="336" width="18" height="12" rx="4" fill="#B9AE92" ${ln} stroke-width="1.6"/>
-    <rect x="38" y="12" width="266" height="330" rx="30" fill="url(#frBody)" ${ln}/>
-    <rect x="52" y="26" width="238" height="302" rx="18" fill="url(#frGlow)" ${ln} stroke-width="1.6"/>
-    <rect x="150" y="30" width="42" height="8" rx="4" fill="#FFFDF4" opacity=".9"/>
-    ${[96, 168, 240].map(y => `<path d="M54 ${y + 4} H288" stroke="#E2CFA3" stroke-width="5" stroke-linecap="round"/><path d="M54 ${y + 1} H288" stroke="#FFFDF4" stroke-width="1.4" opacity=".8"/>`).join('')}
-    ${rows}${empty}${more}
-    <path d="M304 20 C318 20 332 24 352 34 L366 42 C372 46 374 50 374 58 L374 312 C374 320 370 324 362 326 L304 340Z" fill="#F4E2AF" ${ln}/>
-    <path d="M314 40 L360 54 L360 308 L314 322Z" fill="#FBF0CF" ${ln} stroke-width="1.4"/>
-    ${[110, 196, 278].map(y => `<path d="M316 ${y} L358 ${y + 6} L358 ${y + 22} L316 ${y + 18}Z" fill="#E9D7A6" ${ln} stroke-width="1.3"/>`).join('')}
-    <rect x="296" y="136" width="7" height="58" rx="3.5" fill="#B9C6BB" ${ln} stroke-width="1.4"/>
-    <g transform="translate(330 64) rotate(6)"><rect width="26" height="34" rx="3" fill="#FFFDF4" ${ln} stroke-width="1.3"/><path d="M13 27 C13 20 13 14 14 9 M14 15 C10 13 8 14 7 17 M14 13 C18 11 20 12 21 15" fill="none" stroke="#8FAE95" stroke-width="1.6" stroke-linecap="round"/></g>
-    <circle cx="352" cy="66" r="6" fill="#E9876B" ${ln} stroke-width="1.2"/>
+/* === 冰箱／儲物櫃插圖（北歐質感版 12/05）=== */
+/* 架上一樣食材：有插圖用插圖，自訂的畫虛線標籤，其他用程式角色；底下加接觸陰影 */
+function shelfItem(id, x, y, s) {
+  const f = ING[id], sh = `<ellipse cx="${x + s / 2}" cy="${y + s - 2}" rx="${s * .36}" ry="${s * .07}" fill="#24302B" opacity=".16"/>`;
+  if (f.custom) return sh + `<g class="fr-item" transform="translate(${x} ${y}) scale(${s / 100})"><title>${f.name}（自訂）</title><rect x="14" y="22" width="72" height="66" rx="14" fill="${f.c1}" opacity=".35"/><rect x="14" y="22" width="72" height="66" rx="14" fill="none" stroke="#5F6660" stroke-width="2.4" stroke-dasharray="5 5"/><text x="50" y="66" text-anchor="middle" font-size="30" font-weight="700" fill="#3B4743">${f.name.slice(0, 1)}</text></g>`;
+  return sh + (FOOD_IMG.includes(id)
+    ? `<image class="fr-item" href="img/w/food/${id}.webp" x="${x}" y="${y}" width="${s}" height="${s}"><title>${f.name}</title></image>`
+    : `<g class="fr-item" transform="translate(${x} ${y}) scale(${s / 100})"><title>${f.name}</title>${(SHAPES[f.shape] || SHAPES.round)(f.c1, f.c2)}</g>`);
+}
+const CAT_ORDER = ['蔬菜', '水果', '辛香', '菇類', '蛋豆奶', '肉類', '海鮮', '烘焙點心', '乾貨養生', '主食'];
+const sortCat = ids => ids.slice().sort((a, b) => CAT_ORDER.indexOf(ING[a].cat) - CAT_ORDER.indexOf(ING[b].cat));
+
+/* 冰箱門兩種畫法：a＝透視（門朝我們打開約 110°，外緣離我們近所以比較高）；b＝門完全攤平在右邊 */
+const FRIDGE_STYLE = 'g';
+const DOOR_BOTTLES = (dx = 0, k = 1) => `<g transform="translate(${dx} 0)">
+  <g><rect x="320" y="62" width="10" height="26" rx="3" fill="#E9876B" opacity=".85"/><rect x="322" y="56" width="6" height="7" rx="1.5" fill="#3A4440"/>
+    <rect x="334" y="64" width="11" height="24" rx="3" fill="#F3EFE6" stroke="#C9C2B2" stroke-width=".8"/><rect x="336" y="59" width="7" height="6" rx="1.5" fill="#7F9C86"/>
+    <rect x="348" y="66" width="9" height="22" rx="3" fill="#C9A06C" opacity=".9"/><rect x="349.5" y="61" width="6" height="6" rx="1.5" fill="#3A4440"/></g>
+  <g><rect x="320" y="150" width="16" height="36" rx="4" fill="#FBFAF6" stroke="#CFCAC0" stroke-width=".8"/><path d="M320 158 H336" stroke="#7F9C86" stroke-width="5"/><path d="M322 150 L326 142 H330 L334 150" fill="#FBFAF6" stroke="#CFCAC0" stroke-width=".8"/>
+    <rect x="340" y="158" width="14" height="28" rx="4" fill="#D9E8E6" opacity=".9" stroke="#A9C3BF" stroke-width=".8"/><rect x="343" y="153" width="8" height="6" rx="1.5" fill="#B98A55"/></g>
+  <g><ellipse cx="324" cy="270" rx="6" ry="7.5" fill="#FBF6EC" stroke="#D9CDB6" stroke-width=".8"/><ellipse cx="337" cy="270" rx="6" ry="7.5" fill="#F4E6D2" stroke="#D9CDB6" stroke-width=".8"/><ellipse cx="350" cy="270" rx="6" ry="7.5" fill="#FBF6EC" stroke="#D9CDB6" stroke-width=".8"/></g></g>`;
+const HINGES = x => `<rect x="${x - 7}" y="9" width="15" height="9" rx="2.5" fill="#6B7A71"/><rect x="${x - 7}" y="344" width="15" height="9" rx="2.5" fill="#6B7A71"/><rect x="${x - 5}" y="11" width="11" height="2" rx="1" fill="#FFFFFF" opacity=".3"/>`;
+const DOOR_PERSP = `
+  <ellipse cx="350" cy="452" rx="40" ry="5" fill="#24302B" opacity=".1"/>
+  <path d="M306 14 L366 3 Q373 2 373 9 V353 Q373 360 366 359 L306 348Z" fill="url(#frDoor)" stroke="#8FA294" stroke-width="1"/>
+  <path d="M373 9 L380 11.5 V350.5 L373 353Z" fill="#93A699" stroke="#7E9185" stroke-width=".8"/>
+  <path d="M312 25 L363 16 V346 L312 337Z" fill="#B7C5BB" opacity=".9"/>
+  <path d="M315 28.5 L360 20.5 V342.5 L315 333.5Z" fill="url(#frLiner)"/>
+  <path d="M315 28.5 L360 20.5 V342.5 L315 333.5Z" fill="none" stroke="#FFFFFF" stroke-width="1" opacity=".7"/>
+  ${DOOR_BOTTLES()}
+  ${[[92, 89], [188, 186], [280, 279]].map(([a, b]) => `<path d="M316 ${a} L359 ${b} L359 ${b + 21} L316 ${a + 16}Z" fill="#E1EBEA" opacity=".8" stroke="#A9C3BF" stroke-width="1"/><path d="M317 ${a + 1.5} L358 ${b + 1.5}" stroke="#FFFFFF" stroke-width="1"/>`).join('')}
+  <rect x="379" y="128" width="6" height="96" rx="3" fill="url(#frOak)"/><rect x="380.3" y="132" width="1.4" height="88" rx=".7" fill="#FFFFFF" opacity=".35"/>
+  ${HINGES(306)}
+  <path d="M306 16 V346" stroke="#24302B" stroke-width="2.5" opacity=".12"/>`;
+const DOOR_FLAT = `
+  <ellipse cx="368" cy="452" rx="70" ry="7" fill="#24302B" opacity=".1"/>
+  <path d="M310 14 H404 Q428 14 428 38 V324 Q428 348 404 348 H310Z" fill="url(#frDoor)" stroke="#8FA294" stroke-width="1"/>
+  <rect x="320" y="26" width="96" height="310" rx="14" fill="#B7C5BB" opacity=".9"/>
+  <rect x="324" y="30" width="88" height="302" rx="11" fill="url(#frLiner)"/>
+  ${DOOR_BOTTLES(22)}
+  ${[94, 190, 284].map(y => `<rect x="330" y="${y}" width="76" height="20" rx="3" fill="#E1EBEA" opacity=".8" stroke="#A9C3BF" stroke-width="1"/><path d="M332 ${y + 1.5} H404" stroke="#FFFFFF" stroke-width="1"/>`).join('')}
+  <rect x="430" y="128" width="6" height="96" rx="3" fill="url(#frOak)"/>
+  ${HINGES(308)}`;
+const FR_DEFS = `<defs>
+    <linearGradient id="frBody" x1="0" x2="1"><stop offset="0" stop-color="#AFC2B4"/><stop offset=".12" stop-color="#CBD9CE"/><stop offset=".7" stop-color="#BCCDC0"/><stop offset="1" stop-color="#A3B8A8"/></linearGradient>
+    <linearGradient id="frIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#F4F7F5"/><stop offset="1" stop-color="#E6ECE8"/></linearGradient>
+    <linearGradient id="frSide" x1="0" x2="1"><stop offset="0" stop-color="#24302B" stop-opacity=".16"/><stop offset=".1" stop-color="#24302B" stop-opacity="0"/><stop offset=".9" stop-color="#24302B" stop-opacity="0"/><stop offset="1" stop-color="#24302B" stop-opacity=".14"/></linearGradient>
+    <radialGradient id="frLed" cx="50%" cy="0%" r="75%"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".95"/><stop offset=".45" stop-color="#EAF5F5" stop-opacity=".35"/><stop offset="1" stop-color="#EAF5F5" stop-opacity="0"/></radialGradient>
+    <linearGradient id="frShelfSh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#24302B" stop-opacity=".1"/><stop offset="1" stop-color="#24302B" stop-opacity="0"/></linearGradient>
+    <linearGradient id="frDoor" x1="0" x2="1"><stop offset="0" stop-color="#A9BBAE"/><stop offset="1" stop-color="#CBD8CD"/></linearGradient>
+    <linearGradient id="frLiner" x1="0" x2="1"><stop offset="0" stop-color="#E4EAE6"/><stop offset="1" stop-color="#F7F9F7"/></linearGradient>
+    <linearGradient id="frOak" x1="0" x2="1"><stop offset="0" stop-color="#B98A55"/><stop offset=".5" stop-color="#D9B07C"/><stop offset="1" stop-color="#A97C49"/></linearGradient>
+    <linearGradient id="frFrost" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3F8F7" stop-opacity=".45"/><stop offset="1" stop-color="#E2ECEA" stop-opacity=".85"/></linearGradient>
+  </defs>`;
+/* 大冰箱：鼠尾草綠琺瑯機身、門往右打開；內部 LED 冷光、玻璃層板、霧面蔬果抽屜、門邊放瓶罐 */
+function fridgeSVG(ids, v = FRIDGE_STYLE, nz = 0) {
+  if (v === 'g') return fridgeGptSVG(ids, nz);
+  const sorted = sortCat(ids), F = 'font-family="Noto Sans TC,sans-serif"';
+  /* 蔬菜水果先放進下方抽屜，其餘依分類放三層玻璃架 */
+  const veg = sorted.filter(id => ['蔬菜', '水果'].includes(ING[id].cat));
+  const crisper = veg.slice(0, 4), rest = sorted.filter(id => !crisper.includes(id));
+  while (crisper.length < 4 && rest.length > 12) crisper.push(rest.pop());
+  const shelf = rest.slice(0, 12), shown = shelf.length + crisper.length;
+  const SY = [104, 178, 252], S = 52, per = Math.max(1, Math.ceil(shelf.length / 3));
+  /* 平均分到三層、每層置中，東西少時也不會只擠在最上層 */
+  const rows = [0, 1, 2].map(r => { const row = shelf.slice(r * per, r * per + per), off = 170 - row.length * 29;
+    return row.map((id, i) => shelfItem(id, off + i * 58 + 3, SY[r] - S, S)).join(''); }).join('');
+  const crisp = crisper.map((id, i) => shelfItem(id, 170 - crisper.length * 28 + i * 56 + 5, 266, 46)).join('');
+  const more = ids.length > shown ? `<g><rect x="132" y="314" width="76" height="16" rx="8" fill="#FFFFFF" opacity=".85"/><text x="170" y="326" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5E7C66" ${F}>還有 ${ids.length - shown} 樣</text></g>` : '';
+  const empty = ids.length ? '' : `<text x="170" y="170" text-anchor="middle" font-size="15" fill="#5F6E66" ${F}>冰箱空空的</text><text x="170" y="192" text-anchor="middle" font-size="11.5" fill="#7D8A83" ${F}>點右邊的食材放進來</text>`;
+  const glass = y => `<rect x="51" y="${y + 5}" width="238" height="12" fill="url(#frShelfSh)"/><rect x="51" y="${y}" width="238" height="5" rx="1" fill="#CFE3E2" opacity=".75"/><path d="M52 ${y + .7} H288" stroke="#FFFFFF" stroke-width="1.2"/><path d="M52 ${y + 5} H288" stroke="#9DB8B5" stroke-width=".8" opacity=".8"/>`;
+  return `<svg viewBox="0 -34 ${v === 'b' ? 470 : 410} 496" class="fridge-svg fr-v2 fr-${v}" role="img" aria-label="打開的冰箱，裡面有 ${ids.length} 樣食材">
+  ${FR_DEFS}
+  <ellipse cx="206" cy="450" rx="178" ry="10" fill="#24302B" opacity=".13"/>
+  <!-- 冰箱上的小擺設：陶盆小植物、玻璃罐 -->
+  <g transform="translate(62 -30)"><path d="M18 22 C10 10 4 8 0 10 C6 2 16 6 20 18 M22 20 C24 6 32 0 40 2 C32 6 28 12 24 22 M20 22 C18 12 20 2 26 -4" fill="none" stroke="#6E8F76" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="9" cy="10" rx="7" ry="3.5" transform="rotate(-30 9 10)" fill="#8DAE93"/><ellipse cx="34" cy="4" rx="8" ry="3.6" transform="rotate(-20 34 4)" fill="#7FA387"/><ellipse cx="25" cy="-3" rx="3.4" ry="7" transform="rotate(20 25 -3)" fill="#9BBBA0"/><path d="M8 22 H34 L31 42 H11Z" fill="#D49A7A"/><rect x="6" y="20" width="30" height="6" rx="2" fill="#C98B6A"/></g>
+  <g transform="translate(226 -16)"><rect x="0" y="4" width="26" height="26" rx="6" fill="#EAF2F1" opacity=".85" stroke="#9DB8B5" stroke-width="1"/><rect x="3" y="0" width="20" height="6" rx="2" fill="#C9A06C"/><path d="M5 14 H21 M5 20 H17" stroke="#C2A98A" stroke-width="2" stroke-linecap="round" opacity=".7"/></g>
+  <rect x="264" y="-10" width="30" height="24" rx="3" fill="#E9DCC6" stroke="#CDB998" stroke-width="1"/><path d="M268 -2 H290 M268 4 H286" stroke="#BCA585" stroke-width="1.5" stroke-linecap="round"/>
+  <!-- 機身 -->
+  <rect x="64" y="430" width="16" height="12" rx="3" fill="#56635C"/><rect x="262" y="430" width="16" height="12" rx="3" fill="#56635C"/>
+  ${FREEZER_CLOSED(nz)}
+  <path d="M58 14 H301 Q306 14 306 19 V343 Q306 348 301 348 H38 Q34 348 34 344 V38 Q34 14 58 14Z" fill="url(#frBody)" stroke="#8FA294" stroke-width="1"/>
+  <path d="M44 30 C44 22 50 18 58 18 H282" stroke="#FFFFFF" stroke-width="1.6" opacity=".55" fill="none" stroke-linecap="round"/>
+  <!-- 內部 -->
+  <rect x="48" y="28" width="244" height="306" rx="12" fill="url(#frIn)"/>
+  <rect x="48" y="28" width="244" height="306" rx="12" fill="url(#frSide)"/>
+  <rect x="48" y="28" width="244" height="150" rx="12" fill="url(#frLed)"/>
+  <rect x="120" y="31" width="100" height="4" rx="2" fill="#FFFFFF"/><rect x="120" y="31" width="100" height="4" rx="2" fill="#DFF3F3" opacity=".6" filter="blur(2px)"/>
+  <g ${F}><rect x="248" y="38" width="34" height="15" rx="4" fill="#2F3A35"/><text x="265" y="49" text-anchor="middle" font-size="9.5" fill="#BFE3DA" font-weight="600" letter-spacing=".04em">3°C</text></g>
+  ${rows}
+  ${SY.map(glass).join('')}
+  <!-- 蔬果抽屜：霧面玻璃 -->
+  <rect x="56" y="262" width="228" height="68" rx="8" fill="#EEF3F1" stroke="#C9D6D1" stroke-width="1"/>
+  ${crisp}
+  <rect x="56" y="304" width="228" height="26" rx="6" fill="url(#frFrost)" stroke="#BCCCC6" stroke-width="1"/>
+  <path d="M62 306.5 H278" stroke="#FFFFFF" stroke-width="1.2" opacity=".9"/>
+  <rect x="146" y="310" width="48" height="5" rx="2.5" fill="#A9BCB5" opacity=".8"/>
+  <text x="270" y="324" text-anchor="end" font-size="8.5" fill="#7E948C" letter-spacing=".18em" font-style="italic" font-family="Cormorant Garamond,serif">CRISPER</text>
+  ${empty}${more}
+  ${v === 'b' ? DOOR_FLAT : DOOR_PERSP}
   </svg>`;
 }
+
+/* ChatGPT 畫的綠色冰箱當底圖（img/w/fridge-gpt.webp，空架子），食材依座標疊在三層玻璃架與蔬果抽屜上（座標以 1024 原圖為準） */
+function fridgeGptSVG(ids, nz = 0) {
+  const sorted = sortCat(ids), F = 'font-family="Noto Sans TC,sans-serif"';
+  const veg = sorted.filter(id => ['蔬菜', '水果'].includes(ING[id].cat));
+  const crisper = veg.slice(0, 4), rest = sorted.filter(id => !crisper.includes(id));
+  while (crisper.length < 4 && rest.length > 12) crisper.push(rest.pop());
+  const shelf = rest.slice(0, 12), shown = shelf.length + crisper.length;
+  const SY = [312, 405, 502], S = 86, per = Math.max(1, Math.ceil(shelf.length / 3)), CX = 427, GAP = 94;
+  const rows = [0, 1, 2].map(r => { const row = shelf.slice(r * per, r * per + per);
+    return row.map((id, i) => shelfItem(id, CX - row.length * GAP / 2 + i * GAP + (GAP - S) / 2, SY[r] - S + 2, S)).join(''); }).join('');
+  const crisp = crisper.map((id, i) => shelfItem(id, CX - crisper.length * GAP / 2 + i * GAP + 6, 584, 82)).join('');
+  const more = ids.length > shown ? `<rect x="377" y="532" width="100" height="26" rx="13" fill="#FFFFFF" opacity=".9"/><text x="427" y="550" text-anchor="middle" font-size="15" font-weight="700" fill="#5E7C66" ${F}>還有 ${ids.length - shown} 樣</text>` : '';
+  const empty = ids.length ? '' : `<text x="427" y="380" text-anchor="middle" font-size="24" fill="#5F6E66" ${F}>冰箱空空的</text><text x="427" y="414" text-anchor="middle" font-size="17" fill="#7D8A83" ${F}>點右邊的食材放進來</text>`;
+  const fz = nz ? `<rect x="355" y="812" width="144" height="34" rx="17" fill="#2F3A35" opacity=".82"/><text x="427" y="835" text-anchor="middle" font-size="16" fill="#CFE6EE" font-weight="600" ${F}>冷凍 ${nz} 樣</text>` : '';
+  return `<svg viewBox="150 10 760 990" class="fridge-svg fr-v2 fr-g" role="img" aria-label="打開的冰箱，裡面有 ${ids.length} 樣食材">
+  <image href="img/w/fridge-gpt.webp" x="0" y="0" width="1024" height="1024"/>
+  ${rows}${crisp}
+  <!-- 蔬果抽屜前緣霧面：食材下半部藏在抽屜裡 -->
+  <path d="M242 640 H614 V676 Q614 684 606 684 H250 Q242 684 242 676Z" fill="#EEF4F3" opacity=".6"/>
+  <path d="M244 641 H612" stroke="#FFFFFF" stroke-width="2" opacity=".9"/>
+  ${empty}${more}${fz}
+  </svg>`;
+}
+
+/* ChatGPT 畫的冷凍抽屜（img/w/freezer-gpt.webp，抽屜拉出、空的），食材分後排小、前排大放進抽屜；便條紙上寫件數（座標以 1024 原圖為準） */
+function freezerGptSVG(ids) {
+  const sorted = sortCat(ids), back = sorted.slice(0, 4), front = sorted.slice(4, 8), F = 'font-family="Noto Sans TC,sans-serif"';
+  const row = (l, s, bottom, gap, cx = 432) => l.map((id, i) => shelfItem(id, cx - l.length * gap / 2 + i * gap + (gap - s) / 2, bottom - s, s)).join('');
+  const more = ids.length > 8 ? `<rect x="372" y="836" width="120" height="30" rx="15" fill="#FFFFFF" opacity=".92"/><text x="432" y="857" text-anchor="middle" font-size="16" font-weight="700" fill="#3F6E84" ${F}>還有 ${ids.length - 8} 樣</text>` : '';
+  const empty = ids.length ? '' : `<text x="432" y="712" text-anchor="middle" font-size="24" fill="#4F7F95" ${F}>冷凍庫空空的</text>`;
+  return `<svg viewBox="140 10 590 990" class="fridge-svg fr-v2 fr-g fr-z" role="img" aria-label="拉開的冷凍抽屜，裡面有 ${ids.length} 樣">
+  <image href="img/w/freezer-gpt.webp" x="0" y="0" width="1024" height="1024"/>
+  <g transform="rotate(-4 536 330)"><text x="536" y="322" text-anchor="middle" font-size="15" fill="#8A958F" font-style="italic" font-family="Cormorant Garamond,serif" letter-spacing=".12em">Freezer</text>
+    <text x="536" y="356" text-anchor="middle" font-size="32" fill="#3F6E84" font-weight="600" font-family="Cormorant Garamond,serif">${ids.length}</text><text x="536" y="374" text-anchor="middle" font-size="12" fill="#6F7A75" ${F}>樣冷凍中</text></g>
+  ${row(back, 84, 728, 96)}${row(front, 100, 766, 106)}
+  ${empty}${more}
+  </svg>`;
+}
+
+/* ChatGPT 畫的儲物櫃（img/w/cupboard-gpt.webp，三層空層板），每層最多 4 樣，層板前緣貼牛皮紙小標籤 */
+function cupboardGptSVG(ids) {
+  const sorted = sortCat(ids), show = sorted.slice(0, 12), F = 'font-family="Noto Sans TC,sans-serif"';
+  const SY = [304, 454, 602], S = 104, GAP = 116, CX = 508, per = Math.max(1, Math.ceil(show.length / 3));
+  let items = '', labels = '';
+  [0, 1, 2].forEach(r => { const row = show.slice(r * per, r * per + per);
+    row.forEach((id, i) => { const x = CX - row.length * GAP / 2 + i * GAP + (GAP - S) / 2, nm = ING[id].name, t = nm.length > 5 ? nm.slice(0, 5) + '…' : nm, w = Math.min(100, t.length * 15 + 16);
+      items += shelfItem(id, x, SY[r] - S + 4, S);
+      labels += `<rect x="${x + S / 2 - w / 2}" y="${SY[r] + 8}" width="${w}" height="20" rx="3" fill="#F6EEDD" stroke="#C4A574" stroke-width="1"/><text x="${x + S / 2}" y="${SY[r] + 22.5}" text-anchor="middle" font-size="13" fill="#6B5232" ${F}>${t}</text>`; }); });
+  const more = ids.length > 12 ? `<rect x="448" y="690" width="120" height="30" rx="15" fill="#FFFFFF" opacity=".92"/><text x="508" y="711" text-anchor="middle" font-size="16" font-weight="700" fill="#6B5232" ${F}>還有 ${ids.length - 12} 樣</text>` : '';
+  const empty = ids.length ? '' : `<text x="508" y="380" text-anchor="middle" font-size="26" fill="#6B5232" ${F}>儲物櫃還空空的</text><text x="508" y="414" text-anchor="middle" font-size="18" fill="#8C7556" ${F}>米、麵、乾貨可以放這裡</text>`;
+  return `<svg viewBox="200 0 620 1000" class="fridge-svg cb-v2 cb-g" role="img" aria-label="儲物櫃，放了 ${ids.length} 樣">
+  <image href="img/w/cupboard-gpt.webp" x="0" y="0" width="1024" height="1024"/>
+  ${items}${labels}${empty}${more}
+  <g ${F} font-size="15" fill="#6B5232" text-anchor="middle"><text x="509" y="696">米・麵</text><text x="509" y="831">乾貨・其他</text></g>
+  </svg>`;
+}
+
+/* 冷凍抽屜（關著）：冰箱下方一格，把手＋FREEZER＋件數 */
+const FREEZER_CLOSED = nz => `<path d="M34 356 Q34 352 38 352 H301 Q306 352 306 357 V408 Q306 432 282 432 H58 Q34 432 34 408Z" fill="url(#frBody)" stroke="#8FA294" stroke-width="1"/>
+  <path d="M40 355 H300" stroke="#FFFFFF" stroke-width="1.2" opacity=".5"/>
+  <rect x="120" y="364" width="100" height="7" rx="3.5" fill="url(#frOak)"/>
+  <text x="56" y="416" font-size="11" fill="#5C7366" letter-spacing=".2em" font-style="italic" font-family="Cormorant Garamond,serif">FREEZER</text>
+  <g font-family="Noto Sans TC,sans-serif"><rect x="232" y="402" width="56" height="18" rx="9" fill="#2F3A35" opacity=".85"/><text x="260" y="415" text-anchor="middle" font-size="10" fill="#CFE6EE" font-weight="600">−18°C${nz ? `・${nz}` : ''}</text></g>`;
+
+/* 冷凍檢視：冰箱門關著，下方冷凍抽屜拉出來，裡面結霜，前後兩排食材 */
+function freezerSVG(ids) {
+  const sorted = sortCat(ids), back = sorted.slice(0, 4), front = sorted.slice(4, 8), F = 'font-family="Noto Sans TC,sans-serif"';
+  const row = (l, s, y, span) => l.map((id, i) => shelfItem(id, 170 - l.length * span / 2 + i * span + (span - s) / 2, y, s)).join('');
+  const more = ids.length > 8 ? `<text x="170" y="483" text-anchor="middle" font-size="10.5" font-weight="700" fill="#3F6E84" ${F}>還有 ${ids.length - 8} 樣</text>` : '';
+  const empty = ids.length ? '' : `<text x="170" y="402" text-anchor="middle" font-size="13" fill="#4F7F95" ${F}>冷凍庫空空的</text>`;
+  const flake = (x, y, r) => `<g transform="translate(${x} ${y})" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" opacity=".9"><path d="M0 -${r} V${r} M-${r * .87} -${r / 2} L${r * .87} ${r / 2} M-${r * .87} ${r / 2} L${r * .87} -${r / 2}"/></g>`;
+  return `<svg viewBox="0 -34 410 544" class="fridge-svg fr-v2 fr-z" role="img" aria-label="拉開的冷凍抽屜，裡面有 ${ids.length} 樣">
+  ${FR_DEFS}
+  <defs><linearGradient id="fzIce" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DCEBF1"/><stop offset="1" stop-color="#F4F9FB"/></linearGradient>
+    <linearGradient id="fzCave" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26322D"/><stop offset="1" stop-color="#46544D"/></linearGradient></defs>
+  <ellipse cx="172" cy="500" rx="170" ry="10" fill="#24302B" opacity=".13"/>
+  <!-- 冰箱上的小擺設 -->
+  <g transform="translate(62 -30)"><path d="M18 22 C10 10 4 8 0 10 C6 2 16 6 20 18 M22 20 C24 6 32 0 40 2 C32 6 28 12 24 22 M20 22 C18 12 20 2 26 -4" fill="none" stroke="#6E8F76" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="9" cy="10" rx="7" ry="3.5" transform="rotate(-30 9 10)" fill="#8DAE93"/><ellipse cx="34" cy="4" rx="8" ry="3.6" transform="rotate(-20 34 4)" fill="#7FA387"/><ellipse cx="25" cy="-3" rx="3.4" ry="7" transform="rotate(20 25 -3)" fill="#9BBBA0"/><path d="M8 22 H34 L31 42 H11Z" fill="#D49A7A"/><rect x="6" y="20" width="30" height="6" rx="2" fill="#C98B6A"/></g>
+  <g transform="translate(226 -16)"><rect x="0" y="4" width="26" height="26" rx="6" fill="#EAF2F1" opacity=".85" stroke="#9DB8B5" stroke-width="1"/><rect x="3" y="0" width="20" height="6" rx="2" fill="#C9A06C"/></g>
+  <!-- 關著的冰箱門 -->
+  <path d="M58 14 H282 Q306 14 306 38 V343 Q306 348 301 348 H38 Q34 348 34 344 V38 Q34 14 58 14Z" fill="url(#frBody)" stroke="#8FA294" stroke-width="1"/>
+  <path d="M44 30 C44 22 50 18 58 18 H282" stroke="#FFFFFF" stroke-width="1.6" opacity=".55" fill="none" stroke-linecap="round"/>
+  <rect x="44" y="132" width="7" height="96" rx="3.5" fill="url(#frOak)"/>
+  <g transform="translate(200 70) rotate(3)"><rect width="66" height="78" rx="2" fill="#FBF8F1" stroke="#D8D0C0" stroke-width=".8"/><circle cx="33" cy="4" r="5" fill="#E9876B"/>
+    <text x="33" y="30" text-anchor="middle" font-size="9" fill="#8A958F" font-style="italic" font-family="Cormorant Garamond,serif" letter-spacing=".1em">Freezer</text>
+    <text x="33" y="56" text-anchor="middle" font-size="22" fill="#3F6E84" font-family="Cormorant Garamond,serif" font-weight="600">${ids.length}</text><text x="33" y="70" text-anchor="middle" font-size="8.5" fill="#6F7A75" ${F}>樣冷凍中</text></g>
+  <!-- 抽屜拉出後的空洞 -->
+  <rect x="34" y="352" width="272" height="80" rx="4" fill="url(#fzCave)"/>
+  <path d="M46 360 L36 430 M294 360 L304 430" stroke="#8FA294" stroke-width="2" opacity=".6"/>
+  <!-- 拉出來的抽屜：內部結霜＋兩排食材 -->
+  <path d="M50 366 H290 L312 430 H28Z" fill="url(#fzIce)" stroke="#A9C3CC" stroke-width="1"/>
+  <path d="M50 366 H290" stroke="#FFFFFF" stroke-width="1.4"/>
+  ${row(back, 40, 356, 52)}
+  ${row(front, 50, 382, 66)}
+  ${empty}
+  ${flake(66, 382, 5)}${flake(282, 390, 4)}${flake(300, 418, 3)}
+  <!-- 抽屜前板 -->
+  <path d="M26 424 Q26 420 30 420 H310 Q314 420 314 424 V470 Q314 488 296 488 H44 Q26 488 26 470Z" fill="url(#frBody)" stroke="#8FA294" stroke-width="1"/>
+  <path d="M32 423.5 H308" stroke="#FFFFFF" stroke-width="1.4" opacity=".7"/>
+  <rect x="120" y="432" width="100" height="7" rx="3.5" fill="url(#frOak)"/>
+  <text x="48" y="474" font-size="11" fill="#5C7366" letter-spacing=".2em" font-style="italic" font-family="Cormorant Garamond,serif">FREEZER</text>
+  <g ${F}><rect x="236" y="460" width="58" height="18" rx="9" fill="#2F3A35" opacity=".85"/><text x="265" y="473" text-anchor="middle" font-size="10" fill="#CFE6EE" font-weight="600">−18°C</text></g>
+  ${more}
+  <rect x="44" y="488" width="16" height="10" rx="3" fill="#56635C"/><rect x="280" y="488" width="16" height="10" rx="3" fill="#56635C"/>
+  </svg>`;
+}
+
+/* 儲物櫃：淺橡木開放層架，背板直條紋；每層 4 樣，層板前緣貼牛皮紙小標籤；下方兩個抽屜 */
+function cupboardSVG(ids) {
+  const sorted = sortCat(ids), show = sorted.slice(0, 12), F = 'font-family="Noto Sans TC,sans-serif"';
+  const SY = [118, 192, 266], S = 50;
+  const label = (nm, cx, y) => { const w = Math.min(64, nm.length * 10 + 12);
+    return `<rect x="${cx - w / 2}" y="${y}" width="${w}" height="13" rx="2" fill="#F3E9D6" stroke="#CDB58C" stroke-width=".7"/><text x="${cx}" y="${y + 9.6}" text-anchor="middle" font-size="8.6" fill="#6B5232" ${F}>${nm.length > 5 ? nm.slice(0, 5) + '…' : nm}</text>`; };
+  const per = Math.max(1, Math.ceil(show.length / 3));
+  let items = '', labels = '';
+  [0, 1, 2].forEach(r => { const row = show.slice(r * per, r * per + per), off = 210 - row.length * 36;
+    row.forEach((id, i) => { const x = off + i * 72 + 11; items += shelfItem(id, x, SY[r] - S, S); labels += label(ING[id].name, x + S / 2, SY[r] + 1.5); }); });
+  const board = y => `<rect x="54" y="${y + 13}" width="312" height="12" fill="url(#cbShelfSh)"/><rect x="54" y="${y}" width="312" height="16" fill="url(#cbOakH)"/><path d="M54 ${y + .6} H366" stroke="#F1D8AE" stroke-width="1.2"/><path d="M54 ${y + 15.5} H366" stroke="#8C6538" stroke-width=".8" opacity=".6"/>`;
+  const more = ids.length > 12 ? `<text x="210" y="${SY[2] + 34}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6B5232" ${F}>還有 ${ids.length - 12} 樣</text>` : '';
+  const empty = ids.length ? '' : `<text x="210" y="150" text-anchor="middle" font-size="15" fill="#6B5232" ${F}>儲物櫃還空空的</text><text x="210" y="172" text-anchor="middle" font-size="11.5" fill="#8C7556" ${F}>米、麵、乾貨可以放這裡</text>`;
+  const drawer = (x, t, en) => `<rect x="${x}" y="300" width="150" height="40" rx="3" fill="url(#cbOakV)" stroke="#9C7443" stroke-width="1"/><path d="M${x + 2} 301.5 H${x + 148}" stroke="#F1D8AE" stroke-width="1" opacity=".8"/>
+    <rect x="${x + 51}" y="308" width="48" height="16" rx="2" fill="#F3E9D6" stroke="#B89A6A" stroke-width=".8"/><text x="${x + 75}" y="319.5" text-anchor="middle" font-size="9" fill="#5C4320" ${F}>${t}</text>
+    <rect x="${x + 63}" y="328" width="24" height="5" rx="2.5" fill="#5A4A3A"/><text x="${x + 140}" y="335" text-anchor="end" font-size="7.5" fill="#8C6538" font-style="italic" font-family="Cormorant Garamond,serif" letter-spacing=".12em">${en}</text>`;
+  return `<svg viewBox="0 -34 420 410" class="fridge-svg cb-v2" role="img" aria-label="儲物櫃，放了 ${ids.length} 樣">
+  <defs>
+    <linearGradient id="cbOakV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E0BF8E"/><stop offset="1" stop-color="#CFA772"/></linearGradient>
+    <linearGradient id="cbOakH" x1="0" x2="1"><stop offset="0" stop-color="#C99D66"/><stop offset=".5" stop-color="#DDB884"/><stop offset="1" stop-color="#C4975F"/></linearGradient>
+    <linearGradient id="cbBack" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E6DDCB"/><stop offset="1" stop-color="#F1EADC"/></linearGradient>
+    <linearGradient id="cbShelfSh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A2A14" stop-opacity=".18"/><stop offset="1" stop-color="#3A2A14" stop-opacity="0"/></linearGradient>
+    <linearGradient id="cbIn" x1="0" x2="1"><stop offset="0" stop-color="#3A2A14" stop-opacity=".16"/><stop offset=".08" stop-color="#3A2A14" stop-opacity="0"/><stop offset=".92" stop-color="#3A2A14" stop-opacity="0"/><stop offset="1" stop-color="#3A2A14" stop-opacity=".16"/></linearGradient>
+    <pattern id="cbGrain" width="120" height="16" patternUnits="userSpaceOnUse"><path d="M0 4 C30 2 60 6 120 3 M0 11 C40 13 80 9 120 12" stroke="#9C7443" stroke-width=".6" fill="none" opacity=".35"/></pattern>
+  </defs>
+  <ellipse cx="210" cy="362" rx="190" ry="10" fill="#3A2A14" opacity=".14"/>
+  <!-- 櫃上擺設：陶罐、藤籃、麵包 -->
+  <g transform="translate(64 -26)"><path d="M4 10 C2 30 6 40 20 40 C34 40 38 30 36 10Z" fill="#EDE6D8" stroke="#BFB29C" stroke-width="1"/><rect x="2" y="4" width="36" height="8" rx="3" fill="#D9CDB6"/><path d="M8 24 H32" stroke="#7F9C86" stroke-width="3"/></g>
+  <g transform="translate(272 -14)"><path d="M0 8 H70 L64 28 H6Z" fill="#D4B07A" stroke="#A9804B" stroke-width="1"/>${[0, 1, 2, 3, 4].map(i => `<path d="M${6 + i * 14} 9 L${10 + i * 12} 27" stroke="#A9804B" stroke-width=".8"/>`).join('')}<ellipse cx="24" cy="6" rx="16" ry="7" fill="#D9A465"/><ellipse cx="46" cy="5" rx="14" ry="6" fill="#E3B57A"/><path d="M16 4 L20 8 M26 2 L30 6 M40 3 L44 7" stroke="#B8833F" stroke-width="1.2" stroke-linecap="round"/></g>
+  <!-- 櫃體 -->
+  <rect x="46" y="346" width="14" height="14" rx="2" fill="#8C6538"/><rect x="360" y="346" width="14" height="14" rx="2" fill="#8C6538"/>
+  <rect x="30" y="14" width="360" height="16" rx="4" fill="url(#cbOakH)" stroke="#9C7443" stroke-width="1"/><path d="M32 15.5 H388" stroke="#F1D8AE" stroke-width="1"/>
+  <rect x="38" y="28" width="344" height="320" rx="4" fill="url(#cbOakV)" stroke="#9C7443" stroke-width="1"/>
+  <rect x="38" y="28" width="344" height="320" rx="4" fill="url(#cbGrain)"/>
+  <rect x="54" y="42" width="312" height="240" fill="url(#cbBack)"/>
+  ${Array.from({length: 13}, (_, i) => `<path d="M${54 + (i + 1) * 24} 42 V282" stroke="#CDBFA4" stroke-width=".8" opacity=".55"/>`).join('')}
+  <rect x="54" y="42" width="312" height="240" fill="url(#cbIn)"/>
+  <rect x="54" y="42" width="312" height="14" fill="url(#cbShelfSh)"/>
+  ${items}
+  ${SY.map(board).join('')}${labels}
+  ${empty}${more}
+  ${drawer(56, '米・麵', 'Grains')}${drawer(214, '乾貨', 'Dry Goods')}
+  </svg>`;
+}
+/* === 冰箱／儲物櫃插圖 結束 === */
