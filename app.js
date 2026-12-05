@@ -50,6 +50,23 @@ try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.fridge) { S = 
 if (S.v !== 3) { S.people = 4; S.snack = true; S.mode = 'all'; S.me = {on: true, mode: 'care', plan: null}; S.tab = 'fam'; S.plan = null; S.v = 3; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
+/* ===== 自訂食材：清單裡沒有的，自己新增（存在 S.custom，沒有插圖就畫「手寫標籤」） ===== */
+const CAT_COLOR = {蔬菜: '#9DBF8E', 辛香: '#C9B27A', 菇類: '#C7A98C', 肉類: '#E3A08C', 海鮮: '#8FB3C2', 蛋豆奶: '#E8D29A', 水果: '#EFA48B', 烘焙點心: '#D9B98F', 乾貨養生: '#B79A86', 主食: '#D6C6A6'};
+const CAT_KEEP = {蔬菜: 7, 辛香: 14, 菇類: 5, 肉類: 3, 海鮮: 2, 蛋豆奶: 10, 水果: 7, 烘焙點心: 14, 乾貨養生: 90, 主食: 30};
+S.custom = S.custom || {}; S.buy = S.buy || {};
+function regCustom(id) {
+  const c = S.custom[id]; if (!c) return;
+  ING[id] = {id, name: c.name, cat: c.cat, keep: c.keep, step: 1, unit: c.unit || '份', price: c.price || 0, shape: 'custom', c1: CAT_COLOR[c.cat] || '#C9C2B2', c2: '', tip: '', en: '', custom: true};
+  if (!ING_RAW.some(x => x[0] === id)) ING_RAW.push([id, c.name, c.cat, c.keep, 1, c.unit || '份', c.price || 0, 'custom', CAT_COLOR[c.cat], '', '', '']);
+}
+Object.keys(S.custom).forEach(regCustom);
+const findIng = name => { const n = name.trim(); return Object.values(ING).find(f => f.name === n); };
+function addCustom(name, cat, keep, unit, price) {
+  const ex = findIng(name); if (ex) return ex.id;
+  const id = 'c' + Date.now().toString(36);
+  S.custom[id] = {name: name.trim().slice(0, 12), cat, keep: +keep || CAT_KEEP[cat] || 7, unit: unit || '份', price: +price || 0};
+  regCustom(id); return id;
+}
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('show'), 2200); }
 const ICON = {
   swap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg>',
@@ -219,6 +236,24 @@ V.today = () => {
     <div class="grid">${can.length ? can.map(r => recipeCard(r)).join('') : '<p class="empty-st">冰箱食材不夠湊成一道菜，看看「我的冰箱」差哪幾樣。</p>'}</div></div></section>`;
 };
 
+/* 冰箱裡有什麼：依到期排序，可以標「要買」或「吃完了」 */
+function fridgeList(ids) {
+  if (!ids.length) return '';
+  const l = ids.map(id => ({id, left: daysLeft(id), ago: diff(S.fridge[id], TODAY)})).sort((a, b) => a.left - b.left);
+  const md = d => { const x = parse(d); return `${x.getMonth() + 1}/${x.getDate()}`; };
+  return `<div class="card fl-card"><div class="fl-h"><div><p class="eb">Inside Now</p><h3>冰箱裡有 <b class="num">${ids.length}</b> 樣</h3></div><span class="legend">快到期的排前面</span></div>
+    <ul class="fl">${l.map(({id, left, ago}) => { const f = ING[id], st = left <= 0 ? ['bad', '快吃掉'] : left <= 2 ? ['warn', `剩 ${left} 天`] : ['ok', `還可放 ${left} 天`];
+      return `<li>${foodSVG(id)}<span class="fl-t"><b>${f.name}${f.custom ? '<em>自訂</em>' : ''}</b><small>${md(S.fridge[id])} 放入・${ago <= 0 ? '今天' : ago + ' 天前'}</small></span><span class="fl-st ${st[0]}">${st[1]}</span>
+        <span class="fl-act"><button class="sl-x ${S.buy[id] ? 'on' : ''}" data-buy="${id}">${S.buy[id] ? '✓ 在清單' : '＋ 要買'}</button><button class="sl-x" data-f="${id}">吃完了</button></span></li>`; }).join('')}</ul>
+    <p class="legend fl-foot">「要買」會加進購物清單；「吃完了」會從冰箱拿出來。</p></div>`;
+}
+/* 搜尋＋新增列：找得到就點，找不到就新增自訂食材 */
+function addBar(where) {
+  return `<form class="addbar" data-addbar="${where}" autocomplete="off"><div class="ab-row"><input name="nm" type="search" placeholder="${where === 'shop' ? '自己加一樣要買的，例如：牛奶、鴨血' : '找食材或打字新增，例如：櫛瓜、鴨血'}" aria-label="食材名稱" list="ingList">
+      <select name="cat" aria-label="分類">${CATS.map(c => `<option>${c}</option>`).join('')}</select>
+      <button class="btn red sm">${where === 'shop' ? '加入清單' : '放進冰箱'}</button></div>
+    <p class="ab-hint legend"></p></form><datalist id="ingList">${Object.values(ING).filter(f => !PANTRY.includes(f.id)).map(f => `<option value="${f.name}">`).join('')}</datalist>`;
+}
 V.fridge = () => {
   const ids = Object.keys(S.fridge).filter(i => ING[i]);
   const res = RECIPES.map(r => [r, match(r)]).sort((a, b) => a[1].coreMiss.length - b[1].coreMiss.length || b[1].pct - a[1].pct);
@@ -226,9 +261,11 @@ V.fridge = () => {
   return `<section class="band sky"><div class="wrap fr-layout">
     <div>${ids.length ? fridgeSVG(ids) : '<img class="hero-art" src="img/w/empty-fridge.webp" alt="冰箱空空的">'}<div class="row" style="justify-content:center;margin-top:10px">
       <button class="btn sm" id="clearF">清空冰箱</button><button class="btn sm" id="sampleF">放回範例食材</button></div>
-      ${S.sample ? '<p class="legend" style="text-align:center">目前是範例冰箱，清空後換成你家的食材。</p>' : ''}</div>
-    <div><p class="eb">My Fridge</p><h1>我的冰箱</h1><p class="lead">點食材放進冰箱或拿出來，放入日期記為今天，會依保存天數提醒你先吃哪個。</p>
-      ${CATS.map(c => `<div class="cat-h">${c}<i>${CAT_EN[c]}</i></div><div class="picks">${ING_RAW.filter(x => x[2] === c && !PANTRY.includes(x[0])).map(x => { const id = x[0], on = inFridge(id); const left = on ? daysLeft(id) : 0; return `<button class="pk ${on ? 'on' : ''}" data-f="${id}" aria-pressed="${on}">${foodSVG(id)}<span>${ING[id].name}</span>${on && left <= 2 ? `<span class="exp">${left <= 0 ? '快吃掉' : `剩 ${left} 天`}</span>` : ''}</button>`; }).join('')}</div>`).join('')}
+      ${S.sample ? '<p class="legend" style="text-align:center">目前是範例冰箱，清空後換成你家的食材。</p>' : ''}
+      ${fridgeList(ids)}</div>
+    <div><p class="eb">My Fridge</p><h1>我的冰箱</h1><p class="lead">點食材放進冰箱或拿出來，放入日期記為今天，會依保存天數提醒你先吃哪個。清單裡沒有的，直接打字新增。</p>
+      ${addBar('fridge')}
+      <div class="fr-picks">${CATS.map(c => `<div class="cat-h">${c}<i>${CAT_EN[c]}</i></div><div class="picks">${ING_RAW.filter(x => x[2] === c && !PANTRY.includes(x[0])).map(x => { const id = x[0], on = inFridge(id); const left = on ? daysLeft(id) : 0; return `<button class="pk ${on ? 'on' : ''} ${ING[id].custom ? 'cu' : ''}" data-f="${id}" data-nm="${ING[id].name}" aria-pressed="${on}">${foodSVG(id)}<span>${ING[id].name}</span>${on && left <= 2 ? `<span class="exp">${left <= 0 ? '快吃掉' : `剩 ${left} 天`}</span>` : ''}</button>`; }).join('')}</div>`).join('')}</div>
     </div></div></section>
   <section class="band"><div class="wrap"><div class="sec-h"><div><p class="eb">Ready to Cook</p><h2>現在就能做 <span class="num" style="color:var(--leaf)">${ok.length}</span> 道</h2></div></div>
     <div class="grid">${ok.length ? ok.map(([r]) => recipeCard(r)).join('') : '<p class="empty-st">還湊不出一道完整的菜，看看下面差一點就能做的。</p>'}</div></div></section>
@@ -285,7 +322,9 @@ function shopItems() {
   const sh = shopping(), need = S.need || {};
   const sea = seasonings().filter(([n]) => S.pantry[n] === false).map(([n, rs]) => ({id: 'sea-' + n, sea: true, f: {name: n, cat: '調味料', unit: '瓶'}, buy: 1, cost: seaPrice(n), trip: 'A', recipes: rs, days: []}));
   const extra = sh.have.filter(x => need[x.id]).map(x => ({...x, trip: 'A', buy: Math.max(1, Math.ceil(x.q / x.f.step - .05)) * x.f.step, cost: Math.max(1, Math.ceil(x.q / x.f.step - .05)) * x.f.price, extra: true}));
-  return {A: [...sh.A, ...extra, ...sea], B: sh.B, have: sh.have.filter(x => !need[x.id]), sea};
+  const inPlan = new Set([...sh.A, ...sh.B, ...extra].map(x => x.id));
+  const manual = Object.keys(S.buy).filter(id => ING[id] && !PANTRY.includes(id) && !inPlan.has(id)).map(id => { const f = ING[id]; return {id, f, q: f.step, buy: f.step, cost: f.price || 0, trip: 'A', recipes: [], days: [], manual: true}; });
+  return {A: [...sh.A, ...extra, ...manual, ...sea], B: sh.B, have: sh.have.filter(x => !need[x.id] && !S.buy[x.id]), sea};
 }
 const ckKey = x => x.sea ? x.id : x.trip + '-' + x.id;
 function shopStats(it) {
@@ -297,9 +336,9 @@ V.shop = () => {
   const sea = seasonings(), seaUnknown = sea.filter(([n]) => S.pantry[n] == null).length;
   const row = x => { const k = ckKey(x), done = S.checked[k];
     return `<div class="sl ${done ? 'done' : ''}"><label class="sl-ck"><input type="checkbox" data-ck="${k}" ${done ? 'checked' : ''} aria-label="已買 ${x.f.name}"><i></i></label>
-      ${x.sea ? seaPic(x.f.name, 'sl-pic sea') : foodSVG(x.id)}<span class="sl-t"><b>${x.f.name}${x.extra ? '<em>補貨</em>' : ''}</b><small>${x.sea ? '調味料・' + x.recipes.slice(0, 2).join('、') : x.recipes.slice(0, 2).join('、') + (x.recipes.length > 2 ? ` 等 ${x.recipes.length} 道` : '')}</small></span>
-      <span class="sl-q">${x.sea ? '1 瓶' : fmtQ(x.buy, x.f.unit)}<small>$${x.cost}</small></span>
-      ${run ? '' : x.sea ? `<button class="sl-x" data-seahave="${x.f.name}" title="家裡其實有">家裡有</button>` : x.extra ? `<button class="sl-x" data-noneed="${x.id}" title="家裡的夠用">夠用了</button>` : `<button class="sl-x" data-have="${x.id}" title="家裡已經有，不用買">家裡有</button>`}</div>`; };
+      ${x.sea ? seaPic(x.f.name, 'sl-pic sea') : foodSVG(x.id)}<span class="sl-t"><b>${x.f.name}${x.extra ? '<em>補貨</em>' : ''}${x.manual ? '<em>自己加的</em>' : ''}</b><small>${x.manual ? (inFridge(x.id) ? '冰箱還有一些，補貨' : '不在這週菜單裡') : x.sea ? '調味料・' + x.recipes.slice(0, 2).join('、') : x.recipes.slice(0, 2).join('、') + (x.recipes.length > 2 ? ` 等 ${x.recipes.length} 道` : '')}</small></span>
+      <span class="sl-q">${x.sea ? '1 瓶' : fmtQ(x.buy, x.f.unit)}<small>${x.cost ? '$' + x.cost : '價格未填'}</small></span>
+      ${run ? '' : x.sea ? `<button class="sl-x" data-seahave="${x.f.name}" title="家裡其實有">家裡有</button>` : x.manual ? `<button class="sl-x" data-buy="${x.id}">不買了</button>` : x.extra ? `<button class="sl-x" data-noneed="${x.id}" title="家裡的夠用">夠用了</button>` : `<button class="sl-x" data-have="${x.id}" title="家裡已經有，不用買">家裡有</button>`}</div>`; };
   const byCat = list => CATS.map(c => { const l = list.filter(x => x.f.cat === c); return l.length ? `<div class="cat-h">${c}<i>${CAT_EN[c]}</i></div>${l.map(row).join('')}` : ''; }).join('') + (list.some(x => x.sea) ? `<div class="cat-h">調味料<i>Pantry</i></div>${list.filter(x => x.sea).map(row).join('')}` : '');
   const byStall = list => STALL.map(([n, en, cats]) => { const l = list.filter(x => cats.includes(x.f.cat)); return l.length ? `<div class="stall"><h4>${n}<i>${en}</i><span>${l.filter(x => S.checked[ckKey(x)]).length}/${l.length}</span></h4>${l.map(row).join('')}</div>` : ''; }).join('') + (list.some(x => x.sea) ? `<div class="stall"><h4>調味料<i>Pantry</i><span>${list.filter(x => x.sea && S.checked[ckKey(x)]).length}/${list.filter(x => x.sea).length}</span></h4>${list.filter(x => x.sea).map(row).join('')}</div>` : '');
   const sum = l => l.reduce((s, x) => s + x.cost, 0);
@@ -320,7 +359,8 @@ V.shop = () => {
     ${runList.length ? byStall(runList) : '<p class="legend">這一趟沒有要買的東西。</p>'}
     <div class="run-bar"><div><b>$${runList.filter(x => S.checked[ckKey(x)]).reduce((s, x) => s + x.cost, 0).toLocaleString()}</b><span>／預估 $${sum(runList).toLocaleString()}・已買 ${runList.filter(x => S.checked[ckKey(x)]).length}／${runList.length}</span></div>
       <button class="btn red" data-done="${S.runTrip || 'A'}">買完了，放進冰箱</button></div>
-  </div></section>` : `<section class="band"><div class="wrap trips">
+  </div></section>` : `<section class="band"><div class="wrap"><div class="card pad shop-add"><h3>自己加一樣</h3><p class="sub">菜單以外想買的，打名字加進第一次採買；清單裡沒有的食材會自動新增成「自訂」。</p>${addBar('shop')}</div></div></section>
+  <section class="band" style="padding-top:0"><div class="wrap trips">
     ${trip('A', '第一次', 'main', L0, it.A, '這次沒有要買的。')}
     ${trip('B', '第二次', 'soup', L3, it.B, '這週不用第二次採買，一次買齊就好。')}
     <div><div class="card pad trip"><h3><span class="chip veg">家裡已有</span>不用買</h3><p class="sub">冰箱裡有的食材。份量不夠就按「不夠，要買」，會加回第一次採買。</p>
@@ -344,7 +384,7 @@ function finishTrip(k) {
   const it = shopItems(), l = k === 'B' ? it.B : k === 'all' ? [...it.A, ...it.B] : it.A;
   const got = l.filter(x => S.checked[ckKey(x)]);
   if (!got.length) { toast('先勾選已經買到的東西'); return; }
-  got.forEach(x => { if (x.sea) S.pantry[x.f.name] = true; else { S.fridge[x.id] = TODAY; if (S.need) delete S.need[x.id]; } delete S.checked[ckKey(x)]; });
+  got.forEach(x => { if (x.sea) S.pantry[x.f.name] = true; else { S.fridge[x.id] = TODAY; if (S.need) delete S.need[x.id]; delete S.buy[x.id]; } delete S.checked[ckKey(x)]; });
   S.sample = false; save(); render(true); toast(`已放進冰箱 ${got.filter(x => !x.sea).length} 樣${got.some(x => x.sea) ? `、調味料 ${got.filter(x => x.sea).length} 樣` : ''}`);
 }
 
@@ -370,8 +410,9 @@ V.foods = () => `<section class="band yellow"><div class="wrap"><p class="eb">In
   <div class="filters" style="margin:18px 0 0">${['全部', ...CATS].map(c => `<button class="fbtn ${ff === c ? 'on' : ''}" data-fc2="${c}">${c}</button>`).join('')}</div></div></section>
   <section class="band"><div class="wrap foods">${ING_RAW.filter(x => ff === '全部' || x[2] === ff).map(x => { const f = ING[x[0]], uses = RECIPES.filter(r => r.ing.some(([i]) => i === f.id));
     return `<div class="card fd">${foodSVG(f.id)}<div><h3>${f.name}<span class="chip">${f.cat}</span>${inFridge(f.id) ? '<span class="chip ok">冰箱有</span>' : ''}</h3>
-      <p class="legend">冷藏約 ${f.keep >= 30 ? '一個月以上（常溫亦可）' : f.keep + ' 天'}・常見買法 ${fmtQ(f.step, f.unit)}${f.price ? ` 約 $${f.price}` : ''}</p><p>${f.tip}</p>
-      <div class="uses">${uses.map(r => `<button data-r="${r.id}">${r.n}</button>`).join('')}</div></div></div>`; }).join('')}</div></section>`;
+      ${f.custom ? '<p class="legend">自己新增的食材，還沒有插圖，先用虛線標籤代替。</p>' : ''}<p class="legend">冷藏約 ${f.keep >= 30 ? '一個月以上（常溫亦可）' : f.keep + ' 天'}・常見買法 ${fmtQ(f.step, f.unit)}${f.price ? ` 約 $${f.price}` : ''}</p><p>${f.tip}</p>
+      <div class="uses">${uses.map(r => `<button data-r="${r.id}">${r.n}</button>`).join('')}</div>
+      <div class="row fd-act"><button class="sl-x ${S.buy[f.id] ? 'on' : ''}" data-buy="${f.id}">${S.buy[f.id] ? '✓ 在購物清單' : '＋ 加入購物清單'}</button><button class="sl-x ${inFridge(f.id) ? 'on' : ''}" data-f="${f.id}">${inFridge(f.id) ? '✓ 在冰箱（點了拿出）' : '放進冰箱'}</button>${f.custom ? `<button class="sl-x" data-cdel="${f.id}">刪除這個自訂食材</button>` : ''}</div></div></div>`; }).join('')}</div></section>`;
 
 
 
@@ -800,6 +841,14 @@ function hChange(t) {
   HL().demo = false; save(); render(true); return true;
 }
 document.addEventListener('submit', e => {
+  const fm = e.target; if (fm.dataset.addbar) { e.preventDefault();
+    const nm = fm.nm.value.trim(); if (!nm) { fm.nm.focus(); return; }
+    const ex = findIng(nm), id = ex ? ex.id : addCustom(nm, fm.cat.value);
+    if (fm.dataset.addbar === 'shop') { S.buy[id] = 1; toast(`${ING[id].name}：加進購物清單${ex ? '' : '（新增為自訂食材）'}`); }
+    else { S.fridge[id] = TODAY; S.sample = false; toast(`${ING[id].name}：放進冰箱${ex ? '' : '（新增為自訂食材）'}`); }
+    save(); render(true); return; }
+});
+document.addEventListener('submit', e => {
   const f = e.target; if (!f.dataset.hlog) return; e.preventDefault();
   const id = f.dataset.hlog, dt = f.d.value || TODAY, w = r1(parseFloat(f.w.value)); if (!w) return;
   const H = HL(), log = (H.log[id] = (H.log[id] || []).filter(x => x[0] !== dt)); log.push([dt, w]); log.sort((a, b) => a[0] < b[0] ? -1 : 1);
@@ -821,6 +870,8 @@ document.addEventListener('click', e => {
   const t = e.target.closest('button,a,label,[data-close]'); if (!t) return;
   const d = t.dataset;
   if (hClick(d)) return;
+  if (d.buy) { const f = ING[d.buy]; if (S.buy[d.buy]) { delete S.buy[d.buy]; toast(`${f.name}：從購物清單拿掉`); } else { S.buy[d.buy] = 1; toast(`${f.name}：加進購物清單（第一次採買）`); } save(); render(true); return; }
+  if (d.cdel) { const f = ING[d.cdel]; if (!confirm(`刪除自訂食材「${f.name}」？冰箱和購物清單裡的也會一起拿掉。`)) return; delete S.custom[d.cdel]; delete S.fridge[d.cdel]; delete S.buy[d.cdel]; delete ING[d.cdel]; const k = ING_RAW.findIndex(x => x[0] === d.cdel); if (k >= 0) ING_RAW.splice(k, 1); save(); render(true); return; }
   if ('close' in d) { t.closest('.sheet').hidden = true; return; }
   if (d.r) { openRecipe(d.r, d.who === 'me' ? 1 : S.people); return; }
   if (d.sp) { openRecipe($('#sheet-body').dataset.id, +d.sp); return; }
@@ -880,6 +931,12 @@ document.addEventListener('change', e => {
   if (hChange(t)) return;
   if (t.dataset.ck) { S.checked[t.dataset.ck] = t.checked; save(); render(true); }
   if (t.id === 'finish' && t.value) { S.finish = t.value; save(); render(true); }
+});
+document.addEventListener('input', e => {
+  const fm = e.target.form; if (fm && fm.dataset.addbar && e.target.name === 'nm') { const v = e.target.value.trim(), ex = v && findIng(v), hint = fm.querySelector('.ab-hint');
+    fm.cat.hidden = !v || !!ex; hint.textContent = !v ? '' : ex ? `清單裡有「${ex.name}」（${ex.cat}）` : `清單裡沒有「${v}」，會新增成自訂食材，選一下分類`;
+    if (fm.dataset.addbar === 'fridge') { document.querySelectorAll('.picks .pk').forEach(b => b.hidden = !!v && !b.dataset.nm.includes(v)); document.querySelectorAll('.fr-picks .cat-h').forEach(h => { const pk = h.nextElementSibling; h.hidden = pk.querySelectorAll('.pk:not([hidden])').length === 0; pk.hidden = h.hidden; }); }
+    return; }
 });
 document.addEventListener('input', e => { if (e.target.id === 'ckVol') { MUSIC.vol = +e.target.value; saveMusic(); Music.setDuck(Music.duck); return; } if (e.target.id === 'q') { rf.q = e.target.value; $('#rgrid').innerHTML = recipeGrid(); } });
 document.addEventListener('keydown', e => {

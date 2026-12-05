@@ -103,6 +103,7 @@ Object.assign(SHAPES, {
 function foodSVG(id, cls = '') {
   const f = ING[id];
   if (!f) return '';
+  if (f.custom) return `<svg class="art cust ${cls}" viewBox="0 0 100 100" role="img" aria-label="${f.name}（自訂，還沒有插圖）"><rect x="16" y="20" width="68" height="62" rx="16" fill="${f.c1}" opacity=".28"/><rect x="16" y="20" width="68" height="62" rx="16" fill="none" stroke="#5F6660" stroke-width="2.2" stroke-dasharray="5 5"/><circle cx="74" cy="26" r="5" fill="#fff" stroke="#5F6660" stroke-width="2"/><text x="50" y="62" text-anchor="middle" font-size="30" font-family="Noto Serif TC,serif" font-weight="700" fill="#3B4743">${f.name.slice(0, 1)}</text></svg>`;
   if (FOOD_IMG.includes(id)) return `<img class="${cls}" src="img/w/food/${id}.webp" loading="lazy" alt="${f.name}">`;
   const draw = SHAPES[f.shape] || SHAPES.round;
   return `<svg class="art ${cls}" viewBox="0 0 100 100" role="img" aria-label="${f.name}">${draw(f.c1, f.c2)}</svg>`;
@@ -140,6 +141,7 @@ function fridgeSVG(ids) {
   sorted.slice(0, 16).forEach((id, i) => shelves[Math.floor(i / 4)].push(id));
   const rows = shelves.map((row, si) => row.map((id, i) => {
     const f = ING[id], x = 66 + i * 54, y = 40 + si * 72;
+    if (f.custom) return `<g class="fr-item" transform="translate(${x - 2} ${y}) scale(.5)"><title>${f.name}（自訂）</title><rect x="16" y="20" width="68" height="62" rx="16" fill="${f.c1}" opacity=".35"/><rect x="16" y="20" width="68" height="62" rx="16" fill="none" stroke="#5F6660" stroke-width="2.4" stroke-dasharray="5 5"/><text x="50" y="62" text-anchor="middle" font-size="30" font-weight="700" fill="#3B4743">${f.name.slice(0, 1)}</text></g>`;
     return FOOD_IMG.includes(id)
       ? `<image class="fr-item" href="img/w/food/${id}.webp" x="${x - 4}" y="${y - 2}" width="54" height="54"><title>${f.name}</title></image>`
       : `<g class="fr-item" transform="translate(${x} ${y}) scale(.5)"><title>${f.name}</title>${(SHAPES[f.shape] || SHAPES.round)(f.c1, f.c2)}</g>`;
