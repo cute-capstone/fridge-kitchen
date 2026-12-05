@@ -271,15 +271,30 @@ function addBar(where) {
 }
 let fc = '全部';
 /* 冰箱分類頁籤：點分類只看那一類，數字＝冰箱裡有幾樣 */
-function frCats(ids) { const n = c => ids.filter(i => ING[i].cat === c).length;
-  return `<div class="fcat" role="tablist" aria-label="食材分類">${[['全部', ids.length], ['家裡有', ids.length], ...CATS.map(c => [c, n(c)])].map(([c, k]) => `<button class="fbtn ${fc === c ? 'on' : ''}" data-fcat="${c}" role="tab" aria-selected="${fc === c}">${c}${k ? `<b>${k}</b>` : ''}</button>`).join('')}</div>`; }
+const CAT_REP = {蔬菜: 'cabbage', 辛香: 'garlic', 菇類: 'shiitake', 肉類: 'porkbelly', 海鮮: 'shrimp', 蛋豆奶: 'egg', 水果: 'apple', 烘焙點心: 'flour', 乾貨養生: 'reddate', 主食: 'rice'};
+const CAT_EN2 = Object.assign({水果: 'Fruit', 烘焙點心: 'Baking', 乾貨養生: 'Dried Goods'}, CAT_EN);
+const ICO_ALL = '<svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="4"/><rect x="27" y="9" width="12" height="12" rx="4"/><rect x="9" y="27" width="12" height="12" rx="4"/><circle cx="33" cy="33" r="6.5"/></g></svg>';
+const ICO_HOME = '<svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 22 24 9l16 13"/><path d="M12 19v20h24V19"/><path d="M20 39v-9h8v9"/></g></svg>';
+/* 分類圖示磚（冰箱頁與食材圖鑑共用）：attr＝點擊用的 data 屬性，extra＝前面的特殊磚，n(c)＝右上角數字 */
+function catTiles({cur, attr, extra = [], n = () => 0, sub}) {
+  const tile = (key, ico, name, s2, k, cls = '') => `<button class="fc-t ${cls} ${cur === key ? 'on' : ''}" data-${attr}="${key}" role="tab" aria-selected="${cur === key}"><span class="fc-ic">${ico}</span><span class="fc-tx"><b>${name}</b><small>${s2}</small></span>${k ? `<i class="fc-n">${k}</i>` : ''}</button>`;
+  return `<div class="fcat" role="tablist">${extra.map(e => tile(...e, 'sp')).join('')}${CATS.map(c => tile(c, foodSVG(CAT_REP[c] || ING_RAW.find(x => x[2] === c)[0]), c, sub(c), n(c))).join('')}</div>`;
+}
+const catCount = c => ING_RAW.filter(x => x[2] === c).length;
+function frCats(ids) { const has = c => ids.filter(i => ING[i].cat === c).length;
+  return `<div class="fcat-box"><div class="fcat-h"><span class="eb">Browse</span><span class="legend">點分類只看那一類・右上角綠色數字＝家裡有幾樣</span></div>
+    ${catTiles({cur: fc, attr: 'fcat', n: has, sub: c => `${CAT_EN2[c]}・${catCount(c)}`, extra: [['全部', ICO_ALL, '全部', `All・${ING_RAW.length}`, 0], ['家裡有', ICO_HOME, '家裡有', 'At Home', ids.length]]})}</div>`; }
 V.fridge = () => {
   const ids = Object.keys(S.fridge).filter(i => ING[i]);
   const res = RECIPES.map(r => [r, match(r)]).sort((a, b) => a[1].coreMiss.length - b[1].coreMiss.length || b[1].pct - a[1].pct);
   const ok = res.filter(([, m]) => m.ok), near = res.filter(([, m]) => !m.ok && m.coreMiss.length <= 2 && m.have.length);
   return `<section class="band sky"><div class="wrap fr-layout">
     <div>${(() => { const fI = ids.filter(i => whereOf(i) === 'f'), pI = ids.filter(i => whereOf(i) === 'p');
-      return `<div class="zone-sw" role="tablist" aria-label="看冰箱或儲物櫃"><button class="${fz === 'f' ? 'on' : ''}" data-fz="f" role="tab" aria-selected="${fz === 'f'}"><b>冰箱</b><small>冷藏・${fI.length} 樣</small></button><button class="${fz === 'p' ? 'on' : ''}" data-fz="p" role="tab" aria-selected="${fz === 'p'}"><b>儲物櫃</b><small>常溫・${pI.length} 樣</small></button></div>`
+      const warn = l => l.filter(i => daysLeft(i) <= 2).length, wf = warn(fI), wp = warn(pI);
+      const ICO_F = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="9" y="4" width="22" height="32" rx="5" fill="currentColor" opacity=".16"/><rect x="9" y="4" width="22" height="32" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9 15h22M26 8.5v3.5M26 19v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+      const ICO_P = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="6" width="28" height="28" rx="4" fill="currentColor" opacity=".16"/><rect x="6" y="6" width="28" height="28" rx="4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M6 20h28M20 6v28" stroke="currentColor" stroke-width="2.2"/><circle cx="16.5" cy="13" r="1.4" fill="currentColor"/><circle cx="23.5" cy="13" r="1.4" fill="currentColor"/><path d="M10 34v3M30 34v3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+      const btn = (k, ico, name, en, sub, n, w) => `<button class="zs-b ${k} ${fz === k ? 'on' : ''}" data-fz="${k}" role="tab" aria-selected="${fz === k}"><span class="zs-ic">${ico}</span><span class="zs-tx"><small class="zs-en">${en}</small><b>${name}</b><small>${sub}・<em>${n}</em> 樣</small></span>${w ? `<span class="zs-w">${w} 樣快到期</span>` : ''}</button>`;
+      return `<div class="zone-sw ${fz}" role="tablist" aria-label="看冰箱或儲物櫃"><span class="zs-thumb" aria-hidden="true"></span>${btn('f', ICO_F, '冰箱', 'Fridge', '冷藏', fI.length, wf)}${btn('p', ICO_P, '儲物櫃', 'Cupboard', '常溫', pI.length, wp)}</div>`
         + (fz === 'p' ? cupboardHTML(pI) : fI.length ? fridgeSVG(fI) : '<img class="hero-art" src="img/w/empty-fridge.webp" alt="冰箱空空的">'); })()}<div class="row" style="justify-content:center;margin-top:10px">
       <button class="btn sm" id="clearF">清空冰箱</button><button class="btn sm" id="sampleF">放回範例食材</button></div>
       ${S.sample ? '<p class="legend" style="text-align:center">目前是範例冰箱，清空後換成你家的食材。</p>' : ''}
@@ -429,7 +444,7 @@ function recipeGrid() {
 
 let ff = '全部';
 V.foods = () => `<section class="band yellow"><div class="wrap"><p class="eb">Ingredients</p><h1>食材圖鑑</h1><p class="lead">每樣食材怎麼挑、怎麼存、可以做哪些菜。點菜名直接看食譜。</p><p class="legend st-note"><span class="st-tag cold">冷藏</span><span class="st-tag room">常溫陰涼處</span><span class="st-tag dry">常溫乾貨</span>保存天數都是買回來、還沒煮的狀態；煮熟的菜放涼後冷藏，2～3 天內吃完。</p>
-  <div class="filters" style="margin:18px 0 0">${['全部', ...CATS].map(c => `<button class="fbtn ${ff === c ? 'on' : ''}" data-fc2="${c}">${c}</button>`).join('')}</div></div></section>
+  <div class="fcat-box" style="margin-top:18px">${catTiles({cur: ff, attr: 'fc2', n: c => ING_RAW.filter(x => x[2] === c && inFridge(x[0])).length, sub: c => `${CAT_EN2[c]}・${catCount(c)} 種`, extra: [['全部', ICO_ALL, '全部', `All・${ING_RAW.length} 種`, 0]]})}</div></div></section>
   <section class="band"><div class="wrap foods">${ING_RAW.filter(x => ff === '全部' || x[2] === ff).map(x => { const f = ING[x[0]], uses = RECIPES.filter(r => r.ing.some(([i]) => i === f.id));
     return `<div class="card fd">${foodSVG(f.id)}<div><h3>${f.name}<span class="chip">${f.cat}</span>${inFridge(f.id) ? '<span class="chip ok">冰箱有</span>' : ''}</h3>
       ${f.custom ? '<p class="legend">自己新增的食材，還沒有插圖，先用虛線標籤代替。</p>' : ''}<p class="legend"><span class="st-tag ${storeOf(f.id).k}">${storeOf(f.id).place}</span>${inFridge(f.id) ? `<span class="st-tag at">你家放${whereOf(f.id) === 'f' ? '冰箱' : '儲物櫃'}</span>` : ''}未煮可放 <b>${fmtDays(f.keep)}</b>・${storeOf(f.id).how}<br>常見買法 ${fmtQ(f.step, f.unit)}${f.price ? ` 約 $${f.price}` : ''}</p><p>${f.tip}</p>
@@ -926,7 +941,7 @@ document.addEventListener('click', e => {
   if ('fc' in d && t.classList.contains('fbtn')) { rf.can = !rf.can; render(true); return; }
   if (d.fc2) { ff = d.fc2; render(true); return; }
   if (d.fcat) { fc = d.fcat; render(true); return; }
-  if (d.fz) { fz = d.fz; render(true); return; }
+  if (d.fz) { if (fz === d.fz) return; fz = d.fz; const sw = $('.zone-sw'); sw.classList.remove('f', 'p'); sw.classList.add(fz); sw.querySelectorAll('.zs-b').forEach(b => { b.classList.toggle('on', b.dataset.fz === fz); b.setAttribute('aria-selected', b.dataset.fz === fz); }); setTimeout(() => render(true), 300); return; }
   if (d.mv) { const w = whereOf(d.mv) === 'f' ? 'p' : 'f'; S.where[d.mv] = w; save(); toast(`${ING[d.mv].name}：改放${w === 'f' ? '冰箱' : '儲物櫃'}，切到上面「${w === 'f' ? '冰箱' : '儲物櫃'}」可看到`); render(true); return; }
   if (d.copy) { copyText(document.getElementById(d.copy).textContent, t); return; }
   switch (t.id) {
